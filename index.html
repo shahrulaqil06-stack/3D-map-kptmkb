@@ -2,75 +2,108 @@
 <html lang="ms">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Model 3D Interaktif - KPTM Kota Bharu</title>
-    <!-- Tailwind CSS untuk UI yang moden dan responsif -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Peta 3D Interaktif - KPTM Kota Bharu</title>
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Three.js & OrbitControls -->
+    <!-- Three.js, OrbitControls & GLTFExporter -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/GLTFExporter.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Moden Plus Jakarta Sans & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
     <style>
         body {
             font-family: 'Inter', sans-serif;
             margin: 0;
             overflow: hidden;
-            background-color: #f1f5f9;
+            background-color: #090d16;
             user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        h1, h2, h3, .font-display {
+            font-family: 'Plus Jakarta Sans', sans-serif;
         }
         #canvas-container {
             width: 100vw;
             height: 100vh;
             display: block;
+            touch-action: none;
         }
-        /* Label Kapsul Terapung Gaya Pagoh 3D */
+
+        /* =====================================================================
+           TREND UI MODEN: GLASSMORPHISM, GLOW & MICRO-INTERACTIONS
+           ===================================================================== */
+        .modern-glass {
+            background: rgba(15, 23, 42, 0.72);
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.6), inset 0 1px 0 0 rgba(255, 255, 255, 0.12);
+        }
+
+        .modern-glass-light {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(16px) saturate(180%);
+            -webkit-backdrop-filter: blur(16px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.7);
+            box-shadow: 0 12px 32px -8px rgba(15, 23, 42, 0.18), inset 0 1px 0 0 rgba(255, 255, 255, 0.9);
+        }
+
+        /* Animasi Butang & Kapsul Terapung (GPU Accelerated via translate3d) */
         .building-pill-label {
             position: absolute;
-            transform: translate(-50%, -100%);
-            background: rgba(255, 255, 255, 0.96);
-            color: #1e293b;
-            border: 1px solid rgba(203, 213, 225, 0.9);
-            padding: 4px 10px;
+            top: 0;
+            left: 0;
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(12px);
+            color: #0f172a;
+            border: 1px solid rgba(255, 255, 255, 0.9);
+            padding: 5px 12px;
             border-radius: 9999px;
-            font-size: 10px;
+            font-size: 10.5px;
             font-weight: 700;
+            letter-spacing: 0.01em;
             white-space: nowrap;
-            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
+            box-shadow: 0 8px 20px -4px rgba(15, 23, 42, 0.22), 0 0 0 1px rgba(15, 23, 42, 0.05);
             cursor: pointer;
             pointer-events: auto;
-            will-change: transform, left, top;
-            transition: background-color 0.15s ease, color 0.15s ease;
+            will-change: transform;
+            transition: background 0.2s cubic-bezier(0.16, 1, 0.3, 1), color 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
         }
         @media (min-width: 640px) {
             .building-pill-label {
-                padding: 5px 13px;
-                font-size: 11px;
+                padding: 6px 15px;
+                font-size: 11.5px;
             }
         }
         .building-pill-label:hover {
-            background: #dc2626;
+            background: linear-gradient(135deg, #ef4444, #b91c1c);
             color: #ffffff;
-            border-color: #dc2626;
+            border-color: rgba(254, 202, 202, 0.8);
+            box-shadow: 0 10px 25px -4px rgba(220, 38, 38, 0.55);
             z-index: 25;
         }
         .building-pill-label.active-pill {
-            background: #dc2626;
+            background: linear-gradient(135deg, #ef4444, #b91c1c);
             color: #ffffff;
             border-color: #fca5a5;
-            box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.25);
+            box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.3), 0 12px 24px -4px rgba(220, 38, 38, 0.6);
         }
         body.night-mode .building-pill-label {
-            background: rgba(15, 23, 42, 0.9);
+            background: rgba(15, 23, 42, 0.82);
             color: #f8fafc;
-            border-color: rgba(71, 85, 105, 0.9);
+            border-color: rgba(148, 163, 184, 0.28);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
         }
         body.night-mode .building-pill-label:hover,
         body.night-mode .building-pill-label.active-pill {
-            background: #dc2626;
+            background: linear-gradient(135deg, #ef4444, #dc2626);
             color: #ffffff;
-            border-color: #f87171;
+            border-color: #fca5a5;
+            box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.35), 0 0 25px rgba(239, 68, 68, 0.6);
         }
+
         #floating-labels-container {
             position: fixed;
             inset: 0;
@@ -78,236 +111,307 @@
             overflow: hidden;
             z-index: 5;
         }
+
+        /* Start Page Overlay & Animasi Aurora Mesh */
+        #start-page-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(circle at 20% 20%, rgba(220, 38, 38, 0.22), transparent 45%),
+                        radial-gradient(circle at 80% 80%, rgba(14, 165, 233, 0.18), transparent 45%),
+                        rgba(9, 13, 22, 0.82);
+            backdrop-filter: blur(18px) saturate(150%);
+            -webkit-backdrop-filter: blur(18px) saturate(150%);
+            transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1), transform 0.65s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.65s;
+        }
+        #start-page-overlay.start-dismissed {
+            opacity: 0;
+            transform: scale(1.04);
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        /* Kesan kilauan cahaya (Shimmer) pada kad banner */
+        .banner-card-glow {
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s ease;
+        }
+        .banner-card-glow:hover {
+            transform: translateY(-4px) scale(1.01);
+            box-shadow: 0 28px 60px -12px rgba(220, 38, 38, 0.45), 0 0 0 1px rgba(248, 113, 113, 0.45);
+        }
+        .banner-card-glow::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 60%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22), transparent);
+            transform: skewX(-20deg);
+            animation: shimmerSweep 4s infinite ease-in-out;
+            pointer-events: none;
+        }
+        @keyframes shimmerSweep {
+            0%, 60% { left: -100%; }
+            100% { left: 160%; }
+        }
+
+        /* Sembunyikan skrol bar mendatar pada bar kawalan bawah */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     </style>
 </head>
 <body class="text-slate-100">
 
+    <!-- =========================================================================
+         HALAMAN PERMULAAN (START PAGE) DENGAN BANNER INTERAKTIF
+         ========================================================================= -->
+    <div id="start-page-overlay" class="p-4 sm:p-6">
+        <div class="w-full max-w-2xl modern-glass rounded-3xl p-5 sm:p-8 text-center relative overflow-hidden">
+            <!-- Lencana Status Kampus -->
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-[11px] font-semibold text-slate-200 mb-4 shadow-sm">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                <span>Virtual Campus Experience • 60FPS WebGL</span>
+            </div>
+
+            <!-- Logo Rasmi KPTM di Start Page -->
+            <div class="flex justify-center mb-3">
+                <div class="bg-white/95 px-4 py-2 rounded-2xl shadow-lg border border-white/60">
+                    <img 
+                        src="https://mara.b-cdn.net/wp-content/uploads/2019/07/logo-kptm.png" 
+                        alt="Logo Rasmi Kolej Poly-Tech MARA" 
+                        class="h-10 sm:h-12 w-auto object-contain"
+                        onerror="this.style.display='none'"
+                    />
+                </div>
+            </div>
+
+            <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-white">
+                Peta Kampus 3D <span class="bg-gradient-to-r from-red-400 via-rose-400 to-amber-300 bg-clip-text text-transparent">KPTM Kota Bharu</span>
+            </h1>
+            <p class="mt-2 text-xs sm:text-sm text-slate-300 max-w-lg mx-auto leading-relaxed">
+                Terokai susun atur blok bangunan, gelanggang sukan tengah, serta akses terus ke pelan lantai X-Ray interaktif setiap blok.
+            </p>
+
+            <!-- Banner Utama Boleh Tekan (Google Drive Direct View + Fallback) -->
+            <div class="mt-5 sm:mt-6">
+                <button 
+                    type="button" 
+                    onclick="enterCampusExperience()" 
+                    class="banner-card-glow group w-full rounded-2xl border border-white/20 bg-slate-900/90 p-1.5 shadow-2xl cursor-pointer focus:outline-none focus:ring-4 focus:ring-red-500/40 block text-left"
+                    title="Klik banner untuk masuk ke Peta 3D KPTM Kota Bharu"
+                >
+                    <div class="relative w-full aspect-[16/9] sm:aspect-[21/9] rounded-xl overflow-hidden bg-slate-800">
+                        <img 
+                            id="start-banner-img"
+                            src="https://drive.google.com/thumbnail?id=1LXhl8Yq5rqU2iaquPjNDtZAvpfQ9kOxL&sz=w1200" 
+                            alt="Banner Selamat Datang Peta 3D KPTM Kota Bharu"
+                            class="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
+                            onerror="this.onerror=null; this.src='https://lh3.googleusercontent.com/d/1LXhl8Yq5rqU2iaquPjNDtZAvpfQ9kOxL=w1200';"
+                        />
+                        <!-- Lapisan Gradien Bawah Banner -->
+                        <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/25 to-transparent flex flex-col justify-end p-4 sm:p-5">
+                            <div class="flex items-center justify-between gap-3">
+                                <div>
+                                    <span class="inline-block px-2.5 py-0.5 rounded-md bg-red-600 text-[10px] font-bold uppercase tracking-wider text-white mb-1 shadow">
+                                        Klik Banner Untuk Mula
+                                    </span>
+                                    <p class="text-sm sm:text-base font-bold text-white group-hover:text-red-200 transition-colors">
+                                        Masuk ke Navigasi Kampus 3D Interaktif
+                                    </p>
+                                </div>
+                                <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-white text-slate-950 flex items-center justify-center font-bold text-base sm:text-lg shadow-xl transition-transform duration-300 group-hover:translate-x-1 group-hover:bg-red-500 group-hover:text-white shrink-0">
+                                    →
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </button>
+            </div>
+
+            <!-- Butang Aksi Pantas di Bawah Banner -->
+            <div class="mt-4 flex flex-wrap items-center justify-center gap-2 text-[11px] text-slate-400">
+                <span class="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10">🏢 5 Blok Utama</span>
+                <span class="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10">🏀 Gelanggang Sukan Tengah</span>
+                <span class="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10">🔬 Pautan X-Ray Pelan Lantai</span>
+            </div>
+        </div>
+    </div>
+
     <!-- Kanvas 3D Interaktif -->
     <div id="canvas-container"></div>
 
-    <!-- Bekas Label Kapsul Terapung (Gaya UTHM Pagoh 3D) -->
+    <!-- Bekas Label Kapsul Terapung -->
     <div id="floating-labels-container"></div>
 
-    <!-- Kad Info Blok Terpilih (Kiri Bawah - Boleh Sorok pada Mobile) -->
-    <div id="block-info-card" class="hidden fixed bottom-20 left-3 right-3 sm:right-auto sm:left-4 z-20 sm:w-80 bg-slate-900/95 backdrop-blur-md border border-slate-700/80 rounded-2xl p-3 sm:p-4 shadow-2xl transition-all">
+    <!-- Kad Info Blok Terpilih (Kiri Bawah - Reka Bentuk Modern Glass) -->
+    <div id="block-info-card" class="hidden fixed bottom-24 left-3 right-3 sm:right-auto sm:left-4 z-20 sm:w-80 modern-glass rounded-2xl p-3.5 sm:p-4 transition-all duration-300">
         <div class="flex items-center justify-between gap-2">
             <div class="min-w-0">
-                <span class="inline-block px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold uppercase tracking-wider bg-red-600/25 text-red-300 border border-red-500/40 mb-0.5">Direktori Kampus</span>
-                <h3 id="info-block-title" class="text-xs sm:text-sm font-bold text-white truncate">Blok Admin</h3>
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold uppercase tracking-wider bg-red-500/20 text-red-300 border border-red-400/30 mb-1">
+                    <span class="w-1.5 h-1.5 rounded-full bg-red-400"></span>
+                    Direktori Kampus
+                </span>
+                <h3 id="info-block-title" class="text-xs sm:text-sm font-extrabold text-white truncate">Blok Admin</h3>
             </div>
             <div class="flex items-center gap-1 shrink-0">
-                <button onclick="togglePanelCollapse('block-info-body', 'block-info-chevron')" class="text-slate-300 hover:text-white text-xs px-2 py-1 rounded-lg bg-slate-800" title="Sorok / Buka Butiran">
+                <button onclick="togglePanelCollapse('block-info-body', 'block-info-chevron')" class="text-slate-300 hover:text-white text-xs px-2 py-1 rounded-xl bg-white/10 hover:bg-white/20 transition-colors" title="Sorok / Buka Butiran">
                     <span id="block-info-chevron">▾</span>
                 </button>
-                <button onclick="closeBlockInfo()" class="text-slate-400 hover:text-white text-xs px-2 py-1 rounded-lg bg-slate-800" title="Tutup">✕</button>
+                <button onclick="closeBlockInfo()" class="text-slate-300 hover:text-white text-xs px-2 py-1 rounded-xl bg-white/10 hover:bg-red-500/40 transition-colors" title="Tutup">✕</button>
             </div>
         </div>
         <div id="block-info-body">
             <p id="info-block-desc" class="mt-2 text-[11px] sm:text-xs text-slate-300 leading-relaxed">Pejabat Pentadbiran, Kaunter Hal Ehwal Pelajar (HEP) & Lobi Utama KPTM Kota Bharu.</p>
             
-            <!-- Butang Mod X-Ray & Pelan Lantai Khusus untuk Blok Akademik -->
-            <div id="akademik-xray-trigger" class="hidden mt-2.5 pt-2 border-t border-slate-800">
-                <button id="btn-toggle-xray" onclick="toggleAkademikXrayMode()" class="w-full py-2 px-3 rounded-xl text-xs font-bold bg-cyan-600 hover:bg-cyan-500 text-white shadow-lg shadow-cyan-950/50 transition-all flex items-center justify-center gap-2">
+            <!-- Butang Redirect ke Halaman Khusus Blok (Cara 1: target="_top" untuk Google Sites) -->
+            <div id="akademik-xray-trigger" class="hidden mt-3 pt-2.5 border-t border-white/10">
+                <a id="btn-open-xray-page" href="#" target="_top" rel="noopener noreferrer" class="w-full py-2.5 px-3 rounded-xl text-xs font-bold bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white shadow-lg shadow-cyan-950/50 transition-all hover:scale-[1.02] active:scale-[0.99] flex items-center justify-center gap-2">
                     <span>🔬</span>
-                    <span id="btn-xray-text">Aktifkan Mod X-Ray & Pelan Lantai</span>
-                </button>
+                    <span id="btn-open-xray-label">Buka Pelan Lantai X-Ray (3 Aras)</span>
+                </a>
             </div>
 
-            <div class="mt-2.5 pt-2 border-t border-slate-800 flex items-center justify-between text-[10px] sm:text-[11px] text-slate-400">
-                <span id="info-block-tag">3 Tingkat • Fasad Utama</span>
-                <button onclick="setCameraView('overview')" class="text-red-400 hover:text-red-300 font-semibold">Reset Pandangan ↺</button>
+            <div class="mt-3 pt-2.5 border-t border-white/10 flex items-center justify-between text-[10px] sm:text-[11px] text-slate-400">
+                <span id="info-block-tag" class="font-medium text-slate-300">3 Tingkat • Fasad Utama</span>
+                <button onclick="setCameraView('overview')" class="text-red-400 hover:text-red-300 font-bold transition-colors">Reset ↺</button>
             </div>
         </div>
     </div>
 
-    <!-- Panel Kawalan Pelan Lantai X-Ray & Carian Kelas (Boleh Sorok / Dropdown) -->
-    <div id="xray-floor-panel" class="hidden fixed top-3 right-3 sm:top-4 sm:right-4 z-20 w-[calc(100vw-1.5rem)] max-w-xs sm:w-80 bg-slate-900/95 backdrop-blur-md border border-cyan-500/40 rounded-2xl p-3 sm:p-3.5 shadow-2xl">
-        <div class="flex items-center justify-between gap-2">
-            <button type="button" onclick="togglePanelCollapse('xray-panel-body', 'xray-panel-chevron')" class="flex items-center gap-2 text-left flex-1 min-w-0">
-                <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse shrink-0"></span>
-                <div class="min-w-0">
-                    <h2 class="text-xs font-bold text-white uppercase tracking-wide truncate">Pelan Lantai X-Ray</h2>
-                    <p class="text-[10px] text-cyan-300 truncate">Blok Akademik (3 Aras)</p>
-                </div>
-            </button>
-            <div class="flex items-center gap-1.5 shrink-0">
-                <button onclick="togglePanelCollapse('xray-panel-body', 'xray-panel-chevron')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-cyan-300 transition-all" title="Sorok / Buka Panel Carian">
-                    <span id="xray-panel-chevron">▾</span>
-                </button>
-                <button onclick="exitAkademikXrayMode()" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-red-600/80 text-[11px] font-semibold text-slate-200 hover:text-white transition-all">
-                    Tutup ✕
-                </button>
-            </div>
-        </div>
+    <!-- Mesej Notifikasi Ringkas (Toast Pill Moden) -->
+    <div id="toast-msg" class="fixed top-20 left-1/2 -translate-x-1/2 z-30 px-4 py-2 rounded-full modern-glass text-xs font-semibold text-white opacity-0 pointer-events-none transition-all duration-300"></div>
 
-        <div id="xray-panel-body" class="mt-2.5 pt-2.5 border-t border-slate-800">
-            <!-- Bar Carian Kelas / Bilik -->
-            <div class="relative">
-                <div class="relative flex items-center">
-                    <span class="absolute left-2.5 text-slate-400 text-xs">🔍</span>
-                    <input
-                        id="room-search-input"
-                        type="text"
-                        placeholder="Cari kelas (cth: BK 04, BT 15, Dewan)..."
-                        oninput="handleRoomSearch(this.value)"
-                        onfocus="handleRoomSearch(this.value)"
-                        class="w-full pl-8 pr-7 py-2 rounded-xl bg-slate-800/90 border border-slate-700 focus:border-cyan-400 text-xs text-white placeholder-slate-400 outline-none transition-all"
+    <!-- Header / Tajuk Kampus dengan Logo Rasmi KPTM (Kiri Atas) -->
+    <div id="ui-header" class="fixed top-3 left-3 sm:top-4 sm:left-4 z-10 max-w-[250px] sm:max-w-sm modern-glass rounded-2xl p-2.5 sm:p-3.5 pointer-events-auto transition-all">
+        <div class="flex items-center justify-between gap-2.5">
+            <button type="button" onclick="togglePanelCollapse('header-body', 'header-chevron')" class="flex items-center gap-2.5 text-left min-w-0 group">
+                <div class="h-9 sm:h-11 px-2 rounded-xl bg-white/95 flex items-center justify-center shadow-md shrink-0 border border-white/60 transition-transform group-hover:scale-105">
+                    <img 
+                        src="https://mara.b-cdn.net/wp-content/uploads/2019/07/logo-kptm.png" 
+                        alt="Logo KPTM" 
+                        class="h-6 sm:h-8 w-auto object-contain"
+                        onerror="this.parentElement.innerHTML='<span class=\'text-red-600 font-extrabold text-xs\'>KPTM</span>'"
                     />
-                    <button id="clear-search-btn" onclick="clearRoomSearch()" class="hidden absolute right-2 text-slate-400 hover:text-white text-xs">✕</button>
-                </div>
-                <!-- Senarai Hasil Carian Dropdown -->
-                <div id="room-search-results" class="hidden mt-1.5 max-h-40 overflow-y-auto rounded-xl bg-slate-950/95 border border-slate-700 divide-y divide-slate-800/80 shadow-xl"></div>
-            </div>
-
-            <!-- Penapis Lantai Demi Lantai -->
-            <div class="mt-2.5">
-                <span class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Pilih Aras Lantai:</span>
-                <div class="grid grid-cols-2 gap-1.5">
-                    <button onclick="selectFloorLevel('all')" data-floor="all" class="floor-btn active-floor px-2 py-1.5 rounded-xl text-[11px] font-semibold bg-cyan-600 text-white shadow transition-all">
-                        🏢 Semua Aras (3D)
-                    </button>
-                    <button onclick="selectFloorLevel(2)" data-floor="2" class="floor-btn px-2 py-1.5 rounded-xl text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition-all">
-                        Aras Lantai 2
-                    </button>
-                    <button onclick="selectFloorLevel(1)" data-floor="1" class="floor-btn px-2 py-1.5 rounded-xl text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition-all">
-                        Aras Lantai 1
-                    </button>
-                    <button onclick="selectFloorLevel(0)" data-floor="0" class="floor-btn px-2 py-1.5 rounded-xl text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition-all">
-                        Aras Lantai Bawah
-                    </button>
-                </div>
-            </div>
-
-            <!-- Kad Info Bilik Yang Di-Highlight -->
-            <div id="selected-room-box" class="hidden mt-2.5 p-2.5 rounded-xl bg-amber-500/15 border border-amber-400/50">
-                <div class="flex items-center justify-between">
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-amber-300">Lokasi Ditemui</span>
-                    <span id="selected-room-floor" class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200">Aras 1</span>
-                </div>
-                <p id="selected-room-name" class="text-xs font-bold text-white mt-1">BK 04</p>
-                <p id="selected-room-category" class="text-[11px] text-slate-300">Bilik Kuliah • Sayap Utara</p>
-            </div>
-        </div>
-    </div>
-
-    <!-- Mesej Notifikasi Ringkas -->
-    <div id="toast-msg" class="fixed top-20 left-1/2 -translate-x-1/2 z-30 px-4 py-2 rounded-xl bg-slate-900/95 border border-slate-700 text-xs font-medium text-white shadow-2xl opacity-0 pointer-events-none transition-opacity duration-300"></div>
-
-    <!-- Header / Tajuk Kampus (Kiri Atas - Boleh Sorok / Dropdown pada Mobile) -->
-    <div id="ui-header" class="fixed top-3 left-3 sm:top-4 sm:left-4 z-10 max-w-[230px] sm:max-w-sm bg-slate-900/90 backdrop-blur-md border border-slate-700/70 rounded-2xl p-2.5 sm:p-4 shadow-2xl pointer-events-auto">
-        <div class="flex items-center justify-between gap-2">
-            <button type="button" onclick="togglePanelCollapse('header-body', 'header-chevron')" class="flex items-center gap-2.5 text-left min-w-0">
-                <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-red-600 flex items-center justify-center font-bold text-xs sm:text-sm text-white shadow-lg shrink-0">
-                    3D
                 </div>
                 <div class="min-w-0">
-                    <h1 class="font-bold text-xs sm:text-base text-white leading-tight truncate">KPTM Kota Bharu</h1>
-                    <p class="text-[10px] sm:text-xs text-slate-400 truncate">Kampus 3D Interaktif</p>
+                    <h1 class="font-extrabold text-xs sm:text-sm text-white leading-tight truncate">KPTM Kota Bharu</h1>
+                    <p class="text-[10px] sm:text-[11px] text-slate-300 truncate flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                        Peta Kampus 3D
+                    </p>
                 </div>
             </button>
-            <button onclick="togglePanelCollapse('header-body', 'header-chevron')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 shrink-0" title="Sorok / Buka Menu">
+            <button onclick="togglePanelCollapse('header-body', 'header-chevron')" class="px-2 py-1 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-slate-200 shrink-0 transition-colors" title="Sorok / Buka Menu">
                 <span id="header-chevron">▾</span>
             </button>
         </div>
         <div id="header-body" class="hidden sm:block">
-            <div class="mt-3 pt-2.5 border-t border-slate-800 text-[11px] text-slate-300 space-y-1">
-                <p>🖱️ <span class="text-slate-400">Seret 1 Jari / Klik Kiri:</span> Pusing 360°</p>
-                <p>🔍 <span class="text-slate-400">Cubit / Skrol:</span> Zum masuk & keluar</p>
-                <p>✋ <span class="text-slate-400">Seret 2 Jari / Klik Kanan:</span> Alih kamera</p>
+            <div class="mt-3 pt-2.5 border-t border-white/10 text-[11px] text-slate-300 space-y-1.5">
+                <p class="flex items-center gap-2"><span>🖱️</span><span><strong class="text-white">Seret 1 Jari / Klik Kiri:</strong> Pusing 360°</span></p>
+                <p class="flex items-center gap-2"><span>🔍</span><span><strong class="text-white">Cubit / Skrol:</strong> Zum masuk & keluar</span></p>
+                <p class="flex items-center gap-2"><span>✋</span><span><strong class="text-white">Seret 2 Jari / Klik Kanan:</strong> Alih kamera</span></p>
             </div>
-            <!-- Butang Utiliti Eksport & Integrasi -->
-            <div class="mt-3 pt-2.5 border-t border-slate-800 flex items-center gap-1.5">
-                <button onclick="exportGLBModel()" class="flex-1 px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-emerald-600/20 hover:bg-emerald-600/35 text-emerald-300 border border-emerald-500/40 transition-all flex items-center justify-center gap-1" title="Muat turun fail 3D (.glb)">
+            <div class="mt-3 pt-2.5 border-t border-white/10 flex items-center gap-1.5">
+                <button onclick="openStartPage()" class="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-red-500/20 hover:bg-red-500/35 text-red-200 border border-red-400/30 transition-all" title="Kembali ke Skrin Utama">
+                    🏠 Mula
+                </button>
+                <button onclick="exportGLBModel()" class="flex-1 px-2 py-1.5 rounded-xl text-[11px] font-semibold bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-200 border border-emerald-400/30 transition-all flex items-center justify-center gap-1" title="Muat turun fail 3D (.glb)">
                     <span>📦</span>
                     <span>.GLB</span>
                 </button>
-                <button onclick="captureSnapshot()" class="px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-all flex items-center justify-center gap-1" title="Simpan gambar PNG">
+                <button onclick="captureSnapshot()" class="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-white/10 hover:bg-white/20 text-slate-100 border border-white/10 transition-all flex items-center justify-center gap-1" title="Simpan gambar PNG">
                     <span>📸</span>
-                    <span>PNG</span>
                 </button>
-                <button onclick="toggleUIMode()" class="px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-all" title="Sembunyikan semua menu">
+                <button onclick="toggleUIMode()" class="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-white/10 hover:bg-white/20 text-slate-100 border border-white/10 transition-all" title="Mod Skrin Penuh">
                     <span>👁️</span>
                 </button>
             </div>
         </div>
     </div>
 
-    <!-- Butang Pulihkan UI (Apabila mod bersih diaktifkan) -->
-    <button id="restore-ui-btn" onclick="toggleUIMode()" class="hidden fixed top-3 left-3 sm:top-4 sm:left-4 z-20 px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-700 text-xs font-semibold text-white shadow-xl hover:bg-slate-800 transition-all">
+    <!-- Butang Pulihkan UI -->
+    <button id="restore-ui-btn" onclick="toggleUIMode()" class="hidden fixed top-3 left-3 sm:top-4 sm:left-4 z-20 px-3.5 py-2 rounded-2xl modern-glass text-xs font-bold text-white hover:bg-white/15 transition-all">
         👁️ Papar Kawalan
     </button>
 
-    <!-- Senarai 5 Blok (Kanan Atas - Desktop Boleh Sorok) -->
-    <div id="ui-blocks" class="fixed top-4 right-4 z-10 bg-slate-900/85 backdrop-blur-md border border-slate-700/70 rounded-2xl p-3 shadow-2xl hidden md:block w-56">
-        <button type="button" onclick="togglePanelCollapse('blocks-list-body', 'blocks-list-chevron')" class="w-full flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-400 px-1">
-            <span>Pilih Blok Bangunan</span>
+    <!-- Senarai 5 Blok (Kanan Atas - Desktop) -->
+    <div id="ui-blocks" class="fixed top-4 right-4 z-10 modern-glass rounded-2xl p-3.5 hidden md:block w-60">
+        <button type="button" onclick="togglePanelCollapse('blocks-list-body', 'blocks-list-chevron')" class="w-full flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-300 px-1">
+            <span>Direktori Blok</span>
             <span id="blocks-list-chevron" class="text-slate-300">▾</span>
         </button>
-        <div id="blocks-list-body" class="space-y-1.5 mt-2">
-            <button onclick="focusBlock(0)" class="w-full text-left px-3 py-2 rounded-xl text-xs font-medium bg-slate-800/80 hover:bg-red-600/90 hover:text-white transition-all flex items-center justify-between">
+        <div id="blocks-list-body" class="space-y-1.5 mt-2.5">
+            <button onclick="focusBlock(0)" class="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold bg-white/5 hover:bg-gradient-to-r hover:from-red-600 hover:to-rose-600 hover:text-white border border-white/5 transition-all hover:translate-x-0.5 flex items-center justify-between">
                 <span>1. Blok Admin</span>
-                <span class="w-2 h-2 rounded-full bg-red-500"></span>
+                <span class="w-2 h-2 rounded-full bg-red-400"></span>
             </button>
-            <button onclick="focusBlock(1)" class="w-full text-left px-3 py-2 rounded-xl text-xs font-medium bg-slate-800/80 hover:bg-red-600/90 hover:text-white transition-all flex items-center justify-between">
+            <button onclick="focusBlock(1)" class="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold bg-white/5 hover:bg-gradient-to-r hover:from-red-600 hover:to-rose-600 hover:text-white border border-white/5 transition-all hover:translate-x-0.5 flex items-center justify-between">
                 <span>2. Blok B</span>
-                <span class="w-2 h-2 rounded-full bg-red-500"></span>
+                <span class="w-2 h-2 rounded-full bg-red-400"></span>
             </button>
-            <button onclick="focusBlock(2)" class="w-full text-left px-3 py-2 rounded-xl text-xs font-medium bg-slate-800/80 hover:bg-red-600/90 hover:text-white transition-all flex items-center justify-between">
+            <button onclick="focusBlock(2)" class="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold bg-white/5 hover:bg-gradient-to-r hover:from-red-600 hover:to-rose-600 hover:text-white border border-white/5 transition-all hover:translate-x-0.5 flex items-center justify-between">
                 <span>3. Blok A</span>
-                <span class="w-2 h-2 rounded-full bg-red-500"></span>
+                <span class="w-2 h-2 rounded-full bg-red-400"></span>
             </button>
-            <button onclick="focusBlock(3)" class="w-full text-left px-3 py-2 rounded-xl text-xs font-medium bg-slate-800/80 hover:bg-red-600/90 hover:text-white transition-all flex items-center justify-between">
+            <button onclick="focusBlock(3)" class="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold bg-white/5 hover:bg-gradient-to-r hover:from-cyan-600 hover:to-blue-600 hover:text-white border border-white/5 transition-all hover:translate-x-0.5 flex items-center justify-between">
                 <span>4. Blok Akademik</span>
-                <span class="w-2 h-2 rounded-full bg-red-500"></span>
+                <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
             </button>
-            <button onclick="focusBlock(4)" class="w-full text-left px-3 py-2 rounded-xl text-xs font-medium bg-slate-800/80 hover:bg-red-600/90 hover:text-white transition-all flex items-center justify-between">
+            <button onclick="focusBlock(4)" class="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold bg-white/5 hover:bg-gradient-to-r hover:from-red-600 hover:to-rose-600 hover:text-white border border-white/5 transition-all hover:translate-x-0.5 flex items-center justify-between">
                 <span>5. Blok C</span>
-                <span class="w-2 h-2 rounded-full bg-red-500"></span>
+                <span class="w-2 h-2 rounded-full bg-red-400"></span>
             </button>
         </div>
     </div>
 
-    <!-- Bar Kawalan Sudut Pandangan (Bawah Tengah - Boleh Sorok pada Mobile) -->
-    <div id="ui-controls" class="fixed bottom-3 sm:bottom-5 left-1/2 -translate-x-1/2 z-10 w-[95%] sm:w-auto max-w-3xl bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-2xl p-1.5 sm:p-2 shadow-2xl">
-        <div class="flex items-center justify-between sm:hidden px-2 py-1 border-b border-slate-800/80 mb-1">
-            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Kawalan Pandangan</span>
-            <div class="flex items-center gap-2">
-                <button onclick="toggleUIMode()" class="text-[10px] text-slate-300 bg-slate-800 px-2 py-0.5 rounded-md">👁️ Penuh</button>
-                <button onclick="togglePanelCollapse('bottom-controls-body', 'bottom-controls-chevron')" class="text-xs font-bold text-slate-300 bg-slate-800 px-2 py-0.5 rounded-md">
+    <!-- Bar Kawalan Sudut Pandangan (Floating Dock Moden - Bawah Tengah) -->
+    <div id="ui-controls" class="fixed bottom-3 sm:bottom-5 left-1/2 -translate-x-1/2 z-10 w-[95%] sm:w-auto max-w-4xl modern-glass rounded-2xl sm:rounded-full p-1.5 sm:px-3 sm:py-2">
+        <div class="flex items-center justify-between sm:hidden px-2 py-1 border-b border-white/10 mb-1">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-300">Navigasi Kamera</span>
+            <div class="flex items-center gap-1.5">
+                <button onclick="openStartPage()" class="text-[10px] text-red-200 bg-red-500/20 px-2 py-0.5 rounded-lg">🏠</button>
+                <button onclick="toggleUIMode()" class="text-[10px] text-slate-200 bg-white/10 px-2 py-0.5 rounded-lg">👁️</button>
+                <button onclick="togglePanelCollapse('bottom-controls-body', 'bottom-controls-chevron')" class="text-xs font-bold text-slate-200 bg-white/10 px-2 py-0.5 rounded-lg">
                     <span id="bottom-controls-chevron">▾</span>
                 </button>
             </div>
         </div>
-        <div id="bottom-controls-body" class="flex items-center justify-start sm:justify-center gap-1.5 overflow-x-auto pb-0.5 sm:pb-0">
-            <!-- Pilihan Blok Ringkas untuk Skrin Mudah Alih -->
-            <select onchange="if(this.value !== '') focusBlock(parseInt(this.value))" aria-label="Pilih Blok" class="md:hidden shrink-0 px-2.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-200 border border-slate-700 outline-none">
-                <option value="">🏢 Blok...</option>
+        <div id="bottom-controls-body" class="flex items-center justify-start sm:justify-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 sm:pb-0">
+            <select onchange="if(this.value !== '') focusBlock(parseInt(this.value))" aria-label="Pilih Blok" class="md:hidden shrink-0 px-3 py-2 rounded-xl text-xs font-bold bg-slate-800/90 text-white border border-white/15 outline-none">
+                <option value="">🏢 Pilih Blok...</option>
                 <option value="0">1. Blok Admin</option>
                 <option value="1">2. Blok B</option>
                 <option value="2">3. Blok A</option>
-                <option value="3">4. Blok Akademik (X-Ray)</option>
+                <option value="3">4. Blok Akademik</option>
                 <option value="4">5. Blok C</option>
             </select>
 
-            <button onclick="toggleAkademikXrayMode()" id="quick-xray-btn" class="shrink-0 px-3 py-2 rounded-xl text-xs font-semibold bg-cyan-600/25 hover:bg-cyan-600/40 text-cyan-200 border border-cyan-500/40 transition-all flex items-center gap-1">
+            <!-- Pautan Terus ke X-Ray Blok Akademik (Cara 1: target="_top" untuk Google Sites) -->
+            <a href="https://sites.google.com/view/nexora-kptmkb/3d-map-kptmkb/blok-akademik" target="_top" rel="noopener noreferrer" class="shrink-0 px-3.5 py-2 rounded-xl sm:rounded-full text-xs font-bold bg-cyan-500/20 hover:bg-cyan-500/35 text-cyan-200 border border-cyan-400/35 transition-all hover:scale-105 flex items-center gap-1.5">
                 <span>🔬</span>
                 <span>X-Ray Akademik</span>
-            </button>
+            </a>
 
-            <button onclick="setCameraView('overview', this)" class="cam-btn active shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold bg-red-600 text-white shadow transition-all">
+            <button onclick="setCameraView('overview', this)" class="cam-btn active shrink-0 px-3.5 py-2 rounded-xl sm:rounded-full text-xs font-bold bg-gradient-to-r from-red-600 to-rose-600 text-white shadow-lg shadow-red-600/30 transition-all hover:scale-105">
                 Keseluruhan (3D)
             </button>
-            <button onclick="setCameraView('top', this)" class="cam-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition-all">
-                Pelan Satelit (Atas)
+            <button onclick="setCameraView('top', this)" class="cam-btn shrink-0 px-3.5 py-2 rounded-xl sm:rounded-full text-xs font-semibold bg-white/10 hover:bg-white/20 text-slate-100 transition-all hover:scale-105">
+                Pelan Satelit
             </button>
-            <button onclick="setCameraView('front', this)" class="cam-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition-all">
+            <button onclick="setCameraView('front', this)" class="cam-btn shrink-0 px-3.5 py-2 rounded-xl sm:rounded-full text-xs font-semibold bg-white/10 hover:bg-white/20 text-slate-100 transition-all hover:scale-105">
                 Fasad Hadapan
             </button>
-            <button onclick="setCameraView('alley', this)" class="cam-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition-all">
-                Lorong Tengah
+            <button onclick="setCameraView('alley', this)" class="cam-btn shrink-0 px-3.5 py-2 rounded-xl sm:rounded-full text-xs font-semibold bg-white/10 hover:bg-white/20 text-slate-100 transition-all hover:scale-105">
+                Lorong & Court Sukan
             </button>
-            <div class="h-5 w-[1px] bg-slate-700 mx-1 shrink-0"></div>
-            <button id="time-btn" onclick="toggleTimeOfDay()" class="shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 transition-all flex items-center gap-1.5">
+            <div class="h-5 w-[1px] bg-white/15 mx-1 shrink-0"></div>
+            <button id="time-btn" onclick="toggleTimeOfDay()" class="shrink-0 px-3.5 py-2 rounded-xl sm:rounded-full text-xs font-bold bg-amber-500/20 hover:bg-amber-500/35 text-amber-200 border border-amber-400/35 transition-all hover:scale-105 flex items-center gap-1.5">
                 <span id="time-icon">☀️</span>
                 <span id="time-text">Siang</span>
             </button>
@@ -315,17 +419,19 @@
     </div>
 
     <script>
+        // ============================================================================
+        // MODUL 1: MODEL 3D KAMPUS KPTM KOTA BHARU (60FPS + SUSUN ATUR LALUAN LUAS)
+        // ============================================================================
         let scene, camera, renderer, controls, campusSite;
         let dirLight, ambientLight, hemiLight;
         let isNight = false;
         let isTransitioning = false;
         let isUIHidden = false;
-        let targetCamPos = new THREE.Vector3(-5, 130, 125);
-        let targetLookAt = new THREE.Vector3(0, 0, -8);
+        let targetCamPos = new THREE.Vector3(-5, 138, 135);
+        let targetLookAt = new THREE.Vector3(0, 0, -14);
 
-        // Koleksi elemen pencahayaan waktu malam & rujukan blok modular
+        const sharedMaterials = {};
         const nightPointLights = [];
-        const nightSpotLights = [];
         const litWindowMaterials = [];
         const streetLampBulbs = [];
         const towerLedMaterials = [];
@@ -334,258 +440,362 @@
         let kptmLogoMaterial = null;
         let groundMesh = null;
 
-        // Pemboleh ubah Mod X-Ray & Pelan Lantai Blok Akademik
-        let isAkademikXrayActive = false;
-        let activeFloorFilter = 'all';
-        let akademikInteriorGroup = null;
-        const floorGroups = { 0: null, 1: null, 2: null };
-        const roomRegistry = [];
-        let highlightedRoomObj = null;
-        let pulseClock = 0;
+        const _tempVec = new THREE.Vector3();
+        const CAMPUS_ANGLE = 0.52;
+        const COS_A = Math.cos(CAMPUS_ANGLE);
+        const SIN_A = Math.sin(CAMPUS_ANGLE);
 
-        // Data Pelan Lantai Sebenar Blok Akademik (Aras Bawah, Aras 1, Aras 2)
-        // Koordinat tempatan dalam blok: X dari -41 hingga +41 (Panjang 82m), Z dari -9 hingga +9 (Lebar 18m)
-        const akademikFloorPlans = [
-            {
-                level: 0,
-                title: "Aras Lantai Bawah",
-                yBase: 0.35,
-                height: 3.8,
-                rooms: [
-                    // Bahagian Atas Pelan (-Z)
-                    { code: "UTILITY", name: "Utility (Barat)", category: "Ruang Utiliti", x: -38.5, z: -6.2, w: 4.5, d: 4.6, color: 0x64748b },
-                    { code: "PREPARATION", name: "Preparation Area", category: "Dapur / Penyediaan", x: -32.2, z: -6.8, w: 7.5, d: 3.4, color: 0xf59e0b },
-                    { code: "CAFETERIA", name: "Cafeteria", category: "Kafeteria Pelajar", x: -31.8, z: -1.5, w: 8.2, d: 6.4, color: 0xf97316 },
-                    { code: "SURAU (P)", name: "Surau (P)", category: "Surau Perempuan", x: -24.0, z: -5.2, w: 6.2, d: 6.6, color: 0x10b981 },
-                    { code: "SURAU (M)", name: "Surau (M)", category: "Surau Lelaki", x: -17.5, z: -5.2, w: 6.2, d: 6.6, color: 0x10b981 },
-                    { code: "BILIK MPP", name: "Bilik MPP", category: "Majlis Perwakilan Pelajar", x: -11.4, z: -5.2, w: 5.4, d: 6.6, color: 0x3b82f6 },
-                    { code: "PPK HEP", name: "PPK HEP", category: "Pejabat Hal Ehwal Pelajar", x: -6.6, z: -6.8, w: 3.8, d: 3.3, color: 0x6366f1 },
-                    { code: "PP KEBAJIKAN", name: "PP Kebajikan", category: "Unit Kebajikan Pelajar", x: -6.6, z: -3.4, w: 3.8, d: 3.2, color: 0x6366f1 },
-                    { code: "TANDAS BAWAH", name: "Tandas (L & P)", category: "Kemudahan Tandas", x: -2.2, z: -5.2, w: 4.4, d: 6.6, color: 0x94a3b8 },
-                    { code: "RUANG LEGAR TENGAH", name: "Ruang Legar / Tangga Utama", category: "Laluan Utama", x: 3.2, z: -5.2, w: 5.6, d: 6.6, color: 0xcbd5e1 },
-                    { code: "PANTRI BAWAH", name: "Pantri", category: "Pantri Staf", x: 8.2, z: -6.4, w: 3.8, d: 4.2, color: 0xf59e0b },
-                    { code: "DEWAN CENDEKIA", name: "Dewan Cendekia", category: "Dewan Utama • Aras Lantai Bawah", x: 22.6, z: 0.0, w: 24.2, d: 16.4, color: 0x0ea5e9 },
-                    { code: "TNB SUBSTATION", name: "TNB Substation / Transformer", category: "Bilik Elektrik", x: 37.8, z: -5.2, w: 5.2, d: 6.6, color: 0x64748b },
+        // ============================================================================
+        // PAUTAN REDIRECT SETIAP BLOK
+        // ============================================================================
+        const BLOCK_REDIRECT_URLS = {
+            "blok-admin": "https://sites.google.com/view/nexora-kptmkb/3d-map-kptmkb/blok-admin",
+            "blok-b": "https://sites.google.com/view/nexora-kptmkb/3d-map-kptmkb/blok-b",
+            "blok-a": "https://sites.google.com/view/nexora-kptmkb/3d-map-kptmkb/blok-a",
+            "blok-akademik": "https://sites.google.com/view/nexora-kptmkb/3d-map-kptmkb/blok-akademik",
+            "blok-c": "https://sites.google.com/view/nexora-kptmkb/3d-map-kptmkb/blok-c"
+        };
 
-                    // Bahagian Bawah Pelan (+Z)
-                    { code: "SHOP 1-4", name: "Shop 1 - Shop 4", category: "Lot Kedai Kampus", x: -38.0, z: 2.2, w: 4.2, d: 9.2, color: 0xec4899 },
-                    { code: "KOPERASI", name: "Koperasi KPTM", category: "Koperasi Pelajar", x: -24.5, z: 4.2, w: 6.4, d: 7.4, color: 0x14b8a6 },
-                    { code: "STUDENT LOUNGE", name: "Student Lounge", category: "Ruang Rehat Pelajar", x: -16.2, z: 4.2, w: 9.4, d: 7.4, color: 0x8b5cf6 },
-                    { code: "HEP KEDIAMAN", name: "HEP Kediaman", category: "Unit Pengurusan Asrama", x: -8.8, z: 4.2, w: 4.8, d: 7.4, color: 0x6366f1 },
-                    { code: "LOBBY / NOTICE BOARD", name: "Lobby / Notice Board", category: "Lobi Masuk Utama", x: -1.5, z: 4.2, w: 6.2, d: 7.4, color: 0x38bdf8 },
-                    { code: "TASKA", name: "Taska KPTM", category: "Pusat Asuhan Kanak-Kanak", x: 6.2, z: 3.4, w: 8.2, d: 9.0, color: 0xf43f5e },
-                    { code: "MSB ROOM", name: "MSB Room / Utility 3", category: "Bilik Suis Utama", x: 37.5, z: 3.8, w: 5.2, d: 7.6, color: 0x64748b }
-                ]
-            },
-            {
-                level: 1,
-                title: "Aras Lantai 1",
-                yBase: 4.9,
-                height: 3.8,
-                rooms: [
-                    // Deretan Atas (-Z): BK 01 hingga BK 07
-                    { code: "UTILITY 1 (A1)", name: "Utility 1 (Aras 1)", category: "Ruang Utiliti & Tangga", x: -38.2, z: -4.8, w: 4.8, d: 7.4, color: 0x64748b },
-                    { code: "BK 01", name: "BK 01", category: "Bilik Kuliah • Aras 1", x: -32.2, z: -4.8, w: 6.6, d: 7.4, color: 0x0284c7 },
-                    { code: "BK 02", name: "BK 02", category: "Bilik Kuliah • Aras 1", x: -25.0, z: -4.8, w: 6.8, d: 7.4, color: 0x0284c7 },
-                    { code: "BK 03", name: "BK 03", category: "Bilik Kuliah • Aras 1", x: -17.6, z: -4.8, w: 6.8, d: 7.4, color: 0x0284c7 },
-                    { code: "TOILET (A1)", name: "Toilet (Aras 1)", category: "Kemudahan Tandas", x: -11.4, z: -4.8, w: 4.8, d: 7.4, color: 0x94a3b8 },
-                    { code: "BILIK KULIAH TENGAH", name: "Bilik Kuliah (Tengah)", category: "Bilik Kuliah • Aras 1", x: -4.2, z: -4.8, w: 8.8, d: 7.4, color: 0x0ea5e9 },
-                    { code: "BK 04", name: "BK 04", category: "Bilik Kuliah • Aras 1", x: 4.8, z: -4.8, w: 8.2, d: 7.4, color: 0x0284c7 },
-                    { code: "BK 05", name: "BK 05", category: "Bilik Kuliah • Aras 1", x: 13.6, z: -4.8, w: 8.2, d: 7.4, color: 0x0284c7 },
-                    { code: "BK 06", name: "BK 06", category: "Bilik Kuliah • Aras 1", x: 22.4, z: -4.8, w: 8.2, d: 7.4, color: 0x0284c7 },
-                    { code: "BK 07", name: "BK 07", category: "Bilik Kuliah • Aras 1", x: 31.2, z: -4.8, w: 8.2, d: 7.4, color: 0x0284c7 },
-
-                    // Deretan Bawah (+Z): BT 19 hingga BT 09
-                    { code: "BT 19", name: "BT 19", category: "Bilik Tutorial • Aras 1", x: -31.8, z: 4.8, w: 5.6, d: 7.4, color: 0x2563eb },
-                    { code: "BT 18", name: "BT 18", category: "Bilik Tutorial • Aras 1", x: -25.8, z: 4.8, w: 5.6, d: 7.4, color: 0x2563eb },
-                    { code: "BT 17", name: "BT 17", category: "Bilik Tutorial • Aras 1", x: -19.8, z: 4.8, w: 5.6, d: 7.4, color: 0x2563eb },
-                    { code: "BT 16", name: "BT 16", category: "Bilik Tutorial • Aras 1", x: -13.8, z: 4.8, w: 5.6, d: 7.4, color: 0x2563eb },
-                    { code: "UTILITY TENGAH (A1)", name: "Utility & Tangga Kecemasan", category: "Ruang Utiliti", x: -8.2, z: 4.8, w: 4.6, d: 7.4, color: 0x64748b },
-                    { code: "BT 15", name: "BT 15", category: "Bilik Tutorial • Aras 1", x: -2.2, z: 4.8, w: 6.2, d: 7.4, color: 0x2563eb },
-                    { code: "BT 14", name: "BT 14", category: "Bilik Tutorial • Aras 1", x: 4.4, z: 4.8, w: 6.2, d: 7.4, color: 0x2563eb },
-                    { code: "BT 13", name: "BT 13", category: "Bilik Tutorial • Aras 1", x: 11.0, z: 4.8, w: 6.2, d: 7.4, color: 0x2563eb },
-                    { code: "BT 12", name: "BT 12", category: "Bilik Tutorial • Aras 1", x: 17.4, z: 4.8, w: 5.8, d: 7.4, color: 0x2563eb },
-                    { code: "BT 11", name: "BT 11", category: "Bilik Tutorial • Aras 1", x: 23.5, z: 4.8, w: 5.6, d: 7.4, color: 0x2563eb },
-                    { code: "BT 10", name: "BT 10", category: "Bilik Tutorial • Aras 1", x: 29.4, z: 4.8, w: 5.4, d: 7.4, color: 0x2563eb },
-                    { code: "BT 09", name: "BT 09", category: "Bilik Tutorial • Aras 1", x: 35.0, z: 4.8, w: 5.0, d: 7.4, color: 0x2563eb }
-                ]
-            },
-            {
-                level: 2,
-                title: "Aras Lantai 2",
-                yBase: 9.45,
-                height: 3.9,
-                rooms: [
-                    // Deretan Atas (-Z)
-                    { code: "BT 28", name: "BT 28", category: "Bilik Tutorial • Aras 2", x: -32.2, z: -4.2, w: 6.2, d: 7.6, color: 0x7c3aed },
-                    { code: "BT 29", name: "BT 29", category: "Bilik Tutorial • Aras 2", x: -25.6, z: -4.2, w: 6.2, d: 7.6, color: 0x7c3aed },
-                    { code: "BT 30", name: "BT 30", category: "Bilik Tutorial • Aras 2", x: -19.0, z: -4.2, w: 6.2, d: 7.6, color: 0x7c3aed },
-                    { code: "BT 31", name: "BT 31", category: "Bilik Tutorial • Aras 2", x: -12.4, z: -4.2, w: 6.2, d: 7.6, color: 0x7c3aed },
-                    { code: "SURAU (M) A2", name: "Surau (M) Aras 2", category: "Surau Lelaki", x: -4.6, z: -6.8, w: 4.4, d: 3.2, color: 0x10b981 },
-                    { code: "PANTRI A2", name: "Pantri Aras 2", category: "Pantri Pensyarah", x: -4.6, z: -3.8, w: 4.4, d: 2.2, color: 0xf59e0b },
-                    { code: "SURAU (P) A2", name: "Surau (P) Aras 2", category: "Surau Perempuan", x: -4.6, z: -1.2, w: 4.4, d: 2.6, color: 0x10b981 },
-                    { code: "BILIK PENSYARAH 01", name: "Bilik Pensyarah 01", category: "Bilik Pensyarah Utama", x: 9.2, z: -4.6, w: 20.5, d: 7.8, color: 0xec4899 },
-                    { code: "BILIK KJ", name: "Bilik Ketua Jabatan (KJ 1-7)", category: "Bilik Ketua Jabatan", x: 28.5, z: -6.6, w: 16.5, d: 3.6, color: 0xf43f5e },
-                    { code: "BILIK PENSYARAH 02", name: "Bilik Pensyarah (Sayap Timur)", category: "Bilik Pensyarah", x: 29.5, z: -2.2, w: 18.5, d: 4.6, color: 0xec4899 },
-
-                    // Deretan Bawah (+Z)
-                    { code: "BT 27", name: "BT 27", category: "Bilik Tutorial • Aras 2", x: -32.2, z: 4.6, w: 6.2, d: 7.2, color: 0x7c3aed },
-                    { code: "BT 26", name: "BT 26", category: "Bilik Tutorial • Aras 2", x: -25.6, z: 4.6, w: 6.2, d: 7.2, color: 0x7c3aed },
-                    { code: "BT 25", name: "BT 25", category: "Bilik Tutorial • Aras 2", x: -19.0, z: 4.6, w: 6.2, d: 7.2, color: 0x7c3aed },
-                    { code: "BT 24", name: "BT 24", category: "Bilik Tutorial • Aras 2", x: -12.4, z: 4.6, w: 6.2, d: 7.2, color: 0x7c3aed },
-                    { code: "BT 23", name: "BT 23", category: "Bilik Tutorial • Aras 2", x: -3.6, z: 4.6, w: 6.2, d: 7.2, color: 0x7c3aed },
-                    { code: "BT 22", name: "BT 22", category: "Bilik Tutorial • Aras 2", x: 3.4, z: 4.6, w: 7.0, d: 7.2, color: 0x7c3aed },
-                    { code: "BT 20", name: "BT 20 / BT 21", category: "Bilik Tutorial • Aras 2", x: 11.2, z: 4.6, w: 7.6, d: 7.2, color: 0x7c3aed },
-                    { code: "BILIK PENSYARAH 03", name: "Bilik Pensyarah 03", category: "Bilik Pensyarah", x: 19.6, z: 4.6, w: 8.2, d: 7.2, color: 0xec4899 },
-                    { code: "BILIK PERBINCANGAN", name: "Bilik Perbincangan & Pantri", category: "Bilik Mesyuarat / Perbincangan", x: 35.8, z: 4.6, w: 5.4, d: 7.2, color: 0x14b8a6 }
-                ]
-            }
-        ];
-
-        // Data koordinat, label kapsul & kamera untuk setiap 5 blok KPTM Kota Bharu
+        // Konfigurasi 5 Blok KPTM Kota Bharu (Jarak antara Blok B/Akademik dengan Blok A/C diluaskan!)
+        // Baris Hadapan: Blok Admin (z = 22)
+        // Baris Tengah: Blok B & Blok Akademik (z = -6)
+        // Laluan Tengah & Court Sukan: z = -26 (Lebar celah ~22 meter!)
+        // Baris Utara: Blok A & Blok C (z = -46)
         const blocksData = [
             {
                 id: "blok-admin",
                 name: "Blok Admin",
                 pillText: "Blok Admin (Lobi Utama)",
-                desc: "Pejabat Pentadbiran Utama, Kaunter Pertanyaan, Hal Ehwal Pelajar (HEP) & Menara Logo KPTM.",
+                desc: "Pejabat Pentadbiran Utama, Kaunter Pertanyaan, Hal Ehwal Pelajar (HEP) & Menara Logo Rasmi KPTM.",
                 tag: "3 Tingkat • Menara Logo",
-                pos: { x: -52, y: 8, z: 20 },
+                pos: { x: -52, y: 8, z: 22 },
                 labelHeight: 22.5,
-                camOffset: { x: -35, y: 24, z: 48 }
+                camOffset: { x: -35, y: 24, z: 48 },
+                actionLabel: "Buka X-Ray Blok Admin",
+                detailUrl: BLOCK_REDIRECT_URLS["blok-admin"]
             },
             {
                 id: "blok-b",
                 name: "Blok B",
                 pillText: "Blok B (Bilik Khas, Pejabat, Makmal, Asrama)",
-                desc: "Men menempatkan Bilik Khas, Pejabat Pentadbiran/Jabatan, Makmal, Asrama Pelajar & Pintu A KPTM Kota Bharu.",
+                desc: "Menempatkan Bilik Khas, Pejabat Pentadbiran/Jabatan, Makmal, Asrama Pelajar & Pintu A KPTM Kota Bharu.",
                 tag: "3 Tingkat • Menara Logo",
-                pos: { x: -52, y: 8, z: -8.5 },
+                pos: { x: -52, y: 8, z: -6 },
                 labelHeight: 22.5,
-                camOffset: { x: -35, y: 26, z: -48 }
+                camOffset: { x: -35, y: 26, z: -48 },
+                actionLabel: "Buka X-Ray Blok B",
+                detailUrl: BLOCK_REDIRECT_URLS["blok-b"]
             },
             {
                 id: "blok-a",
                 name: "Blok A",
                 pillText: "Blok A (Asrama)",
-                desc: "Blok Penginapan Asrama Pelajar KPTM Kota Bharu bersebelahan Gelanggang Sukan.",
+                desc: "Blok Penginapan Asrama Pelajar KPTM Kota Bharu bersebelahan Gelanggang Sukan Tengah.",
                 tag: "3 Tingkat • Utara Barat",
-                pos: { x: -52, y: 8, z: -38.5 },
+                pos: { x: -52, y: 8, z: -46 },
                 labelHeight: 19.5,
-                camOffset: { x: -32, y: 26, z: -45 }
+                camOffset: { x: -32, y: 26, z: -45 },
+                actionLabel: "Buka X-Ray Blok A",
+                detailUrl: BLOCK_REDIRECT_URLS["blok-a"]
             },
             {
                 id: "blok-akademik",
                 name: "Blok Akademik",
                 pillText: "Blok Akademik (Kelas, Bilik Pensyarah, Dewan)",
-                desc: "Bilik Kelas/Kuliah, Bilik Pensyarah & Dewan Utama KPTM Kota Bharu.",
+                desc: "Bilik Kelas/Kuliah, Bilik Pensyarah & Dewan Cendekia KPTM Kota Bharu. Klik butang di bawah untuk melihat pelan lantai X-Ray.",
                 tag: "3 Tingkat • Blok Memanjang",
-                pos: { x: 48, y: 8, z: -8.5 },
+                pos: { x: 48, y: 8, z: -6 },
                 labelHeight: 22.5,
-                camOffset: { x: 38, y: 26, z: -48 }
+                camOffset: { x: 38, y: 26, z: -48 },
+                actionLabel: "Buka X-Ray Blok Akademik",
+                detailUrl: BLOCK_REDIRECT_URLS["blok-akademik"]
             },
             {
                 id: "blok-c",
                 name: "Blok C",
                 pillText: "Blok C (Asrama)",
-                desc: "Blok Penginapan Asrama Pelajar KPTM Kota Bharu bersebelahan Kawasan Lapang Timur Laut.",
+                desc: "Blok Penginapan Asrama Pelajar KPTM Kota Bharu menghadap Gelanggang Sukan & Laluan Tengah.",
                 tag: "3 Tingkat • Utara Timur",
-                pos: { x: 48, y: 8, z: -38.5 },
+                pos: { x: 48, y: 8, z: -46 },
                 labelHeight: 19.5,
-                camOffset: { x: 35, y: 26, z: -45 }
+                camOffset: { x: 35, y: 26, z: -45 },
+                actionLabel: "Buka X-Ray Blok C",
+                detailUrl: BLOCK_REDIRECT_URLS["blok-c"]
             }
         ];
 
-        // Jana tekstur logo rasmi KPTM menggunakan Canvas
-        function createKptmLogoTexture() {
+        // Fungsi kawalan Start Page
+        function enterCampusExperience() {
+            const overlay = document.getElementById('start-page-overlay');
+            if (overlay) {
+                overlay.classList.add('start-dismissed');
+            }
+            // Animasi kamera masuk secara sinematik apabila banner ditekan
+            targetCamPos.set(-5, 130, 125);
+            targetLookAt.set(0, 0, -14);
+            isTransitioning = true;
+            showToast('Selamat datang ke Peta 3D Interaktif KPTM Kota Bharu!');
+        }
+
+        function openStartPage() {
+            const overlay = document.getElementById('start-page-overlay');
+            if (overlay) {
+                overlay.classList.remove('start-dismissed');
+            }
+        }
+
+        function initSharedMaterials() {
+            const wallTex = createWallPlasterTexture();
+            const roofTex = createRoofMetalTexture();
+
+            sharedMaterials.whiteWall = new THREE.MeshStandardMaterial({
+                color: 0xf8fafc,
+                map: wallTex,
+                bumpMap: wallTex,
+                bumpScale: 0.08,
+                roughness: 0.72
+            });
+            sharedMaterials.redTrim = new THREE.MeshStandardMaterial({
+                color: 0xb91c1c,
+                roughness: 0.45,
+                metalness: 0.1
+            });
+            sharedMaterials.roofRed = new THREE.MeshStandardMaterial({
+                color: 0xc25952,
+                map: roofTex,
+                bumpMap: roofTex,
+                bumpScale: 0.14,
+                roughness: 0.48,
+                metalness: 0.22
+            });
+            sharedMaterials.roofGray = new THREE.MeshStandardMaterial({
+                color: 0x94a3b8,
+                map: wallTex,
+                roughness: 0.85
+            });
+            sharedMaterials.truss = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.5, roughness: 0.5 });
+            sharedMaterials.arch = new THREE.MeshStandardMaterial({ map: createArchPatternTexture(), roughness: 0.7 });
+
+            sharedMaterials.winDark = new THREE.MeshStandardMaterial({
+                color: 0x0f172a,
+                roughness: 0.15,
+                metalness: 0.8
+            });
+            sharedMaterials.winLit = new THREE.MeshStandardMaterial({
+                color: 0x0f172a,
+                roughness: 0.15,
+                metalness: 0.8,
+                emissive: 0x000000,
+                emissiveIntensity: 0
+            });
+            litWindowMaterials.push(sharedMaterials.winLit);
+
+            sharedMaterials.trunk = new THREE.MeshStandardMaterial({ color: 0x78716c, roughness: 0.9 });
+            sharedMaterials.leaf = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.6 });
+            sharedMaterials.pole = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.3 });
+            sharedMaterials.bulb = new THREE.MeshStandardMaterial({
+                color: 0xfef3c7,
+                emissive: 0xfbbf24,
+                emissiveIntensity: 0
+            });
+            streetLampBulbs.push(sharedMaterials.bulb);
+
+            sharedMaterials.trunkGeo = new THREE.CylinderGeometry(0.25, 0.4, 6.5, 6);
+            sharedMaterials.frondGeo = new THREE.ConeGeometry(1.4, 3.6, 4);
+            sharedMaterials.poleGeo = new THREE.CylinderGeometry(0.14, 0.22, 9.5, 6);
+            sharedMaterials.armGeo = new THREE.BoxGeometry(0.15, 0.15, 2.2);
+            sharedMaterials.bulbGeo = new THREE.BoxGeometry(0.45, 0.2, 0.8);
+            sharedMaterials.carChassisGeo = new THREE.BoxGeometry(2.1, 0.85, 4.2);
+            sharedMaterials.carCabinGeo = new THREE.BoxGeometry(1.75, 0.7, 2.2);
+        }
+
+        // Tekstur plaster & panel konkrit ringan (128x128 dikongsi untuk 60FPS)
+        function createWallPlasterTexture() {
             const canvas = document.createElement('canvas');
-            canvas.width = 1024;
-            canvas.height = 512;
+            canvas.width = 128;
+            canvas.height = 128;
             const ctx = canvas.getContext('2d');
 
-            // Latar putih papan tanda
-            ctx.fillStyle = '#f8fafc';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#f1f5f9';
+            ctx.fillRect(0, 0, 128, 128);
 
-            // Bingkai merah nipis
+            // Garis sambungan panel dinding halus
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+            ctx.lineWidth = 1;
+            for (let y = 0; y < 128; y += 32) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(128, y);
+                ctx.stroke();
+            }
+            for (let x = 0; x < 128; x += 64) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, 128);
+                ctx.stroke();
+            }
+
+            // Bintik tekstur plaster ringan
+            for (let i = 0; i < 320; i++) {
+                const px = (i * 37) % 128;
+                const py = (i * 53) % 128;
+                ctx.fillStyle = i % 2 === 0 ? 'rgba(203, 213, 225, 0.35)' : 'rgba(255, 255, 255, 0.45)';
+                ctx.fillRect(px, py, 2, 2);
+            }
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(6, 2);
+            return tex;
+        }
+
+        // Tekstur bumbung metal deck beralun (Corrugated Roof) ringan
+        function createRoofMetalTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 128;
+            canvas.height = 64;
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = '#c25952';
+            ctx.fillRect(0, 0, 128, 64);
+
+            for (let x = 0; x < 128; x += 8) {
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+                ctx.fillRect(x, 0, 3, 64);
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.16)';
+                ctx.fillRect(x + 4, 0, 3, 64);
+            }
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(16, 4);
+            return tex;
+        }
+
+        // Lukis Logo Rasmi KPTM pada papan tanda menara bangunan (dengan sandaran grafik rasmi jika CORS menyekat imej luar)
+        function drawOfficialKptmLogoOnCanvas(ctx) {
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, 512, 256);
+
             ctx.strokeStyle = '#b91c1c';
-            ctx.lineWidth = 10;
-            ctx.strokeRect(18, 18, canvas.width - 36, canvas.height - 36);
+            ctx.lineWidth = 6;
+            ctx.strokeRect(10, 10, 492, 236);
 
-            // Dua kiub merah & coklat gelap di atas huruf P/T
+            // Dua kiub ikonik KPTM di atas huruf P/T
             ctx.fillStyle = '#b91c1c';
             ctx.beginPath();
-            ctx.roundRect(450, 75, 76, 76, 10);
+            ctx.roundRect(225, 36, 38, 38, 5);
             ctx.fill();
 
             ctx.fillStyle = '#6b2121';
             ctx.beginPath();
-            ctx.roundRect(534, 32, 52, 52, 8);
+            ctx.roundRect(267, 15, 26, 26, 4);
             ctx.fill();
 
-            // Huruf K (Kelabu)
-            ctx.fillStyle = '#6b7280';
-            ctx.font = '900 165px Inter, Arial, sans-serif';
+            // Tulisan Jawi kecil di bahagian atas kiri
+            ctx.font = '600 14px Arial, sans-serif';
+            ctx.fillStyle = '#475569';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.fillText('K', 235, 245);
+            ctx.fillText('كوليج ڤولي-تيک مارا', 155, 48);
 
-            // Huruf P (Merah)
-            ctx.fillStyle = '#b91c1c';
-            ctx.fillText('P', 385, 245);
-
-            // Aksen coklat pada bahagian atas lengkuk P
-            ctx.fillStyle = '#6b2121';
-            ctx.fillRect(408, 175, 42, 34);
-
-            // Huruf T & M (Kelabu)
+            // Huruf K P T M rasmi
+            ctx.font = '900 84px Inter, Arial, sans-serif';
             ctx.fillStyle = '#6b7280';
-            ctx.fillText('T', 535, 245);
-            ctx.fillText('M', 715, 245);
+            ctx.fillText('K', 118, 122);
+
+            ctx.fillStyle = '#b91c1c';
+            ctx.fillText('P', 192, 122);
+
+            ctx.fillStyle = '#6b2121';
+            ctx.fillRect(204, 88, 21, 17);
+
+            ctx.fillStyle = '#6b7280';
+            ctx.fillText('T', 268, 122);
+            ctx.fillText('M', 358, 122);
 
             // Garis pemisah melintang
             ctx.fillStyle = '#9ca3af';
-            ctx.fillRect(155, 345, 714, 5);
+            ctx.fillRect(74, 172, 364, 3);
 
-            // Teks KOLEJ POLY-TECH MARA di bawah
-            ctx.font = '700 42px Inter, Arial, sans-serif';
+            // Teks KOLEJ POLY-TECH MARA
+            ctx.font = '700 21px Inter, Arial, sans-serif';
             ctx.fillStyle = '#374151';
-            ctx.fillText('KOLEJ', 235, 395);
+            ctx.fillText('KOLEJ', 116, 198);
             ctx.fillStyle = '#b91c1c';
-            ctx.fillText('POLY-TECH', 495, 395);
+            ctx.fillText('POLY-TECH', 248, 198);
             ctx.fillStyle = '#374151';
-            ctx.fillText('MARA', 755, 395);
+            ctx.fillText('MARA', 380, 198);
+        }
 
-            // Tulisan Jawi kecil di bahagian paling atas
-            ctx.font = '600 26px Arial, sans-serif';
-            ctx.fillStyle = '#475569';
-            ctx.fillText('كوليج ڤولي-تيک مارا', 310, 95);
+        function createKptmOfficialLogoMaterial() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+
+            // Terus lukis logo KPTM yang lengkap supaya tidak pernah keluar teks "KPTM KOTA BHARU"
+            drawOfficialKptmLogoOnCanvas(ctx);
 
             const texture = new THREE.CanvasTexture(canvas);
             texture.anisotropy = 4;
-            return texture;
+
+            const mat = new THREE.MeshStandardMaterial({
+                map: texture,
+                roughness: 0.35,
+                emissiveMap: texture,
+                emissive: 0xffffff,
+                emissiveIntensity: 0
+            });
+
+            // Cuba muat imej PNG rasmi dari CDN jika pelayar membenarkan CORS
+            const logoImg = new Image();
+            logoImg.crossOrigin = 'anonymous';
+            logoImg.onload = function () {
+                try {
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(0, 0, 512, 256);
+                    ctx.strokeStyle = '#b91c1c';
+                    ctx.lineWidth = 6;
+                    ctx.strokeRect(10, 10, 492, 236);
+
+                    const pad = 26;
+                    const maxW = 512 - pad * 2;
+                    const maxH = 256 - pad * 2;
+                    const ratio = Math.min(maxW / logoImg.width, maxH / logoImg.height);
+                    const drawW = logoImg.width * ratio;
+                    const drawH = logoImg.height * ratio;
+                    ctx.drawImage(logoImg, (512 - drawW) / 2, (256 - drawH) / 2, drawW, drawH);
+                    texture.needsUpdate = true;
+                } catch (e) {
+                    // Kekalkan lukisan logo KPTM pada kanvas jika berlaku sekatan CORS
+                }
+            };
+            logoImg.src = 'https://mara.b-cdn.net/wp-content/uploads/2019/07/logo-kptm.png';
+
+            return mat;
         }
 
-        // Jana tekstur corak gerbang ukiran kelabu KPTM
         function createArchPatternTexture() {
             const canvas = document.createElement('canvas');
-            canvas.width = 128;
-            canvas.height = 512;
+            canvas.width = 64;
+            canvas.height = 256;
             const ctx = canvas.getContext('2d');
 
             ctx.fillStyle = '#64748b';
-            ctx.fillRect(0, 0, 128, 512);
+            ctx.fillRect(0, 0, 64, 256);
 
-            // Corak geometrik Islamik halus
             ctx.strokeStyle = '#cbd5e1';
-            ctx.lineWidth = 2;
-            for (let y = 16; y < 512; y += 32) {
-                for (let x = 16; x < 128; x += 32) {
+            ctx.lineWidth = 1.5;
+            for (let y = 8; y < 256; y += 16) {
+                for (let x = 8; x < 64; x += 16) {
                     ctx.beginPath();
-                    ctx.moveTo(x, y - 12);
-                    ctx.lineTo(x + 12, y);
-                    ctx.lineTo(x, y + 12);
-                    ctx.lineTo(x - 12, y);
+                    ctx.moveTo(x, y - 6);
+                    ctx.lineTo(x + 6, y);
+                    ctx.lineTo(x, y + 6);
+                    ctx.lineTo(x - 6, y);
                     ctx.closePath();
                     ctx.stroke();
                 }
@@ -593,7 +803,6 @@
             return new THREE.CanvasTexture(canvas);
         }
 
-        // Bina sebuah blok bangunan KPTM dengan fasad ikonik merah-putih
         function createKptmBlock(options) {
             const {
                 length = 66,
@@ -601,56 +810,44 @@
                 height = 14.5,
                 bays = 10,
                 hasTower = false,
-                towerSide = 1, // 1 = menghadap +Z (hadapan), -1 = menghadap -Z (belakang)
+                towerSide = 1,
                 hasGrayBackHalf = false
             } = options;
 
             const blockGroup = new THREE.Group();
-            // Bahan-bahan binaan (diklon setiap blok supaya kelegapan/opacity dapat dikawal secara individu)
-            const whiteWallMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.65 });
-            const redTrimMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.5 });
-            const roofRedMat = new THREE.MeshStandardMaterial({ color: 0xc25952, roughness: 0.55, metalness: 0.15 });
-            const roofGrayMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.85 });
-            const archTex = createArchPatternTexture();
-            const archMat = new THREE.MeshStandardMaterial({ map: archTex, roughness: 0.7 });
-            const trussMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.5, roughness: 0.5 });
 
-            // Badan utama bangunan
-            const bodyGeo = new THREE.BoxGeometry(length, height, width);
-            const bodyMesh = new THREE.Mesh(bodyGeo, whiteWallMat);
+            const bodyMesh = new THREE.Mesh(new THREE.BoxGeometry(length, height, width), sharedMaterials.whiteWall);
             bodyMesh.position.y = height / 2;
             bodyMesh.castShadow = true;
             bodyMesh.receiveShadow = true;
             blockGroup.add(bodyMesh);
 
-            // Jalur merah melintang aras bawah (kaki lima) & bumbung
-            const lowerBand = new THREE.Mesh(new THREE.BoxGeometry(length + 0.3, 1.1, width + 0.3), redTrimMat);
+            const lowerBand = new THREE.Mesh(new THREE.BoxGeometry(length + 0.3, 1.1, width + 0.3), sharedMaterials.redTrim);
             lowerBand.position.y = 4.2;
             blockGroup.add(lowerBand);
 
-            const upperBand = new THREE.Mesh(new THREE.BoxGeometry(length + 0.3, 0.9, width + 0.3), redTrimMat);
+            const upperBand = new THREE.Mesh(new THREE.BoxGeometry(length + 0.3, 0.9, width + 0.3), sharedMaterials.redTrim);
             upperBand.position.y = height - 0.6;
             blockGroup.add(upperBand);
 
-            // Bumbung utama (separuh merah KPTM, separuh lagi konkrit kelabu jika blok berkembar)
             const redRoofWidth = hasGrayBackHalf ? width * 0.54 : width + 0.8;
             const redRoofZ = hasGrayBackHalf ? (towerSide === 1 ? width * 0.22 : -width * 0.22) : 0;
 
-            const redRoof = new THREE.Mesh(new THREE.BoxGeometry(length + 0.6, 0.7, redRoofWidth), roofRedMat);
+            const redRoof = new THREE.Mesh(new THREE.BoxGeometry(length + 0.6, 0.7, redRoofWidth), sharedMaterials.roofRed);
             redRoof.position.set(0, height + 1.4, redRoofZ);
             redRoof.castShadow = true;
             redRoof.receiveShadow = true;
             blockGroup.add(redRoof);
 
-            // Tiang kekuda terbuka menyokong bumbung merah
             const trussCount = Math.floor(length / 6);
+            const postGeo = new THREE.BoxGeometry(0.25, 1.4, 0.25);
             for (let i = 0; i <= trussCount; i++) {
                 const tx = -length / 2 + (i * length) / trussCount;
-                const postFront = new THREE.Mesh(new THREE.BoxGeometry(0.25, 1.4, 0.25), trussMat);
+                const postFront = new THREE.Mesh(postGeo, sharedMaterials.truss);
                 postFront.position.set(tx, height + 0.7, redRoofZ + redRoofWidth / 2 - 0.3);
                 blockGroup.add(postFront);
 
-                const postBack = new THREE.Mesh(new THREE.BoxGeometry(0.25, 1.4, 0.25), trussMat);
+                const postBack = new THREE.Mesh(postGeo, sharedMaterials.truss);
                 postBack.position.set(tx, height + 0.7, redRoofZ - redRoofWidth / 2 + 0.3);
                 blockGroup.add(postBack);
             }
@@ -658,84 +855,71 @@
             if (hasGrayBackHalf) {
                 const grayRoofWidth = width * 0.44;
                 const grayRoofZ = towerSide === 1 ? -width * 0.27 : width * 0.27;
-                const grayRoof = new THREE.Mesh(new THREE.BoxGeometry(length - 0.4, 0.5, grayRoofWidth), roofGrayMat);
+                const grayRoof = new THREE.Mesh(new THREE.BoxGeometry(length - 0.4, 0.5, grayRoofWidth), sharedMaterials.roofGray);
                 grayRoof.position.set(0, height + 0.25, grayRoofZ);
                 grayRoof.receiveShadow = true;
                 blockGroup.add(grayRoof);
             }
 
-            // Perincian petak tingkap kaca & tiang gerbang merah di kedua-dua sisi panjang
             const bayWidth = (length - 2) / bays;
+            const pillarGeo = new THREE.BoxGeometry(1.1, height - 1, 0.25);
+            const archGeo = new THREE.BoxGeometry(0.65, height - 4.8, 0.3);
+            const upperWinGeo = new THREE.BoxGeometry(bayWidth - 1.5, 8.2, 0.15);
+            const groundWinGeo = new THREE.BoxGeometry(bayWidth - 1.6, 2.8, 0.15);
+
             for (let side of [-1, 1]) {
                 const zPos = side * (width / 2 + 0.08);
                 for (let b = 0; b < bays; b++) {
                     const bx = -length / 2 + 1 + bayWidth * (b + 0.5);
-
-                    // Langkau petak tengah jika ada menara logo pada sisi ini
                     if (hasTower && side === towerSide && Math.abs(bx) < bayWidth * 0.8) {
                         continue;
                     }
 
-                    // Tiang pemisah merah & panel gerbang ukiran kelabu
-                    const pillar = new THREE.Mesh(new THREE.BoxGeometry(1.1, height - 1, 0.25), redTrimMat);
+                    const pillar = new THREE.Mesh(pillarGeo, sharedMaterials.redTrim);
                     pillar.position.set(bx - bayWidth / 2, height / 2, zPos);
                     blockGroup.add(pillar);
 
-                    const archPanel = new THREE.Mesh(new THREE.BoxGeometry(0.65, height - 4.8, 0.3), archMat);
+                    const archPanel = new THREE.Mesh(archGeo, sharedMaterials.arch);
                     archPanel.position.set(bx - bayWidth / 2, height / 2 + 1.8, zPos);
                     blockGroup.add(archPanel);
 
-                    // Tingkap kaca gelap bertingkat (sebahagian menyala pada waktu malam)
                     const isLitWindow = ((b + (side > 0 ? 1 : 2)) % 3 !== 0);
-                    const winMat = new THREE.MeshStandardMaterial({
-                        color: 0x0f172a,
-                        roughness: 0.15,
-                        metalness: 0.8,
-                        emissive: 0x000000,
-                        emissiveIntensity: 0
-                    });
-                    if (isLitWindow) {
-                        litWindowMaterials.push(winMat);
-                    }
+                    const winMat = isLitWindow ? sharedMaterials.winLit : sharedMaterials.winDark;
 
-                    const upperWin = new THREE.Mesh(new THREE.BoxGeometry(bayWidth - 1.5, 8.2, 0.15), winMat);
+                    const upperWin = new THREE.Mesh(upperWinGeo, winMat);
                     upperWin.position.set(bx, 9.2, zPos);
                     blockGroup.add(upperWin);
 
-                    const groundWin = new THREE.Mesh(new THREE.BoxGeometry(bayWidth - 1.6, 2.8, 0.15), winMat);
+                    const groundWin = new THREE.Mesh(groundWinGeo, winMat);
                     groundWin.position.set(bx, 2.1, zPos);
                     blockGroup.add(groundWin);
                 }
 
-                // Lampu koridor kaki lima untuk suasana malam sinematik
                 const corridorLight = new THREE.PointLight(0xffb74d, 0, 26, 1.8);
                 corridorLight.position.set(0, 3.6, side * (width / 2 + 2.2));
                 blockGroup.add(corridorLight);
                 nightPointLights.push(corridorLight);
             }
 
-            // Menara Papan Tanda Logo Rasmi KPTM
             if (hasTower) {
                 const towerGroup = new THREE.Group();
                 const towerZ = towerSide * (width / 2 + 0.35);
 
                 const towerBody = new THREE.Mesh(
                     new THREE.BoxGeometry(bayWidth * 1.45, height + 3.6, 1.1),
-                    whiteWallMat
+                    sharedMaterials.whiteWall
                 );
                 towerBody.position.set(0, (height + 3.6) / 2, towerZ);
                 towerBody.castShadow = true;
                 towerGroup.add(towerBody);
 
-                // Bingkai merah menara
                 const towerBorder = new THREE.Mesh(
                     new THREE.BoxGeometry(bayWidth * 1.55, height + 3.8, 0.9),
-                    redTrimMat
+                    sharedMaterials.redTrim
                 );
                 towerBorder.position.set(0, (height + 3.8) / 2, towerZ - towerSide * 0.12);
                 towerGroup.add(towerBorder);
 
-                // Jalur LED merah di puncak menara untuk mod malam
                 const ledMat = new THREE.MeshStandardMaterial({
                     color: 0xdc2626,
                     emissive: 0xef4444,
@@ -746,20 +930,12 @@
                 topLed.position.set(0, height + 3.75, towerZ);
                 towerGroup.add(topLed);
 
-                // Papan Logo Rasmi KPTM
                 if (!kptmLogoMaterial) {
-                    const logoTex = createKptmLogoTexture();
-                    kptmLogoMaterial = new THREE.MeshStandardMaterial({
-                        map: logoTex,
-                        roughness: 0.4,
-                        emissiveMap: logoTex,
-                        emissive: 0xffffff,
-                        emissiveIntensity: 0
-                    });
+                    kptmLogoMaterial = createKptmOfficialLogoMaterial();
                 }
 
                 const signMesh = new THREE.Mesh(
-                    new THREE.PlaneGeometry(bayWidth * 1.3, 4.4),
+                    new THREE.PlaneGeometry(bayWidth * 1.32, 4.5),
                     kptmLogoMaterial
                 );
                 signMesh.position.set(0, height + 0.6, towerZ + towerSide * 0.58);
@@ -768,7 +944,6 @@
                 }
                 towerGroup.add(signMesh);
 
-                // Lampu sorot (Spotlight) menyinari papan logo KPTM pada waktu malam
                 const signLight = new THREE.PointLight(0xfffbeb, 0, 22, 1.6);
                 signLight.position.set(0, height + 2.8, towerZ + towerSide * 2.6);
                 towerGroup.add(signLight);
@@ -780,69 +955,109 @@
             return blockGroup;
         }
 
-        // Bina pokok palma hiasan di tepi jalan
+        // Bina Gelanggang Sukan Lengkap (Court Sukan di Laluan Tengah)
+        function createSportsCourt(xPos, zPos, width, depth, accentColorHex) {
+            const courtGroup = new THREE.Group();
+            courtGroup.position.set(xPos, 0.05, zPos);
+
+            // Bingkai luar gelanggang
+            const outerPad = new THREE.Mesh(
+                new THREE.BoxGeometry(width + 1.8, 0.14, depth + 1.8),
+                new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.8 })
+            );
+            outerPad.position.y = 0.07;
+            outerPad.receiveShadow = true;
+            courtGroup.add(outerPad);
+
+            // Permukaan gelanggang sukan berwarna moden
+            const courtSurface = new THREE.Mesh(
+                new THREE.BoxGeometry(width, 0.18, depth),
+                new THREE.MeshStandardMaterial({ color: accentColorHex, roughness: 0.65 })
+            );
+            courtSurface.position.y = 0.09;
+            courtSurface.receiveShadow = true;
+            courtGroup.add(courtSurface);
+
+            // Garisan putih gelanggang (tepi & tengah)
+            const lineMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+            const borderN = new THREE.Mesh(new THREE.PlaneGeometry(width - 0.8, 0.22), lineMat);
+            borderN.rotation.x = -Math.PI / 2;
+            borderN.position.set(0, 0.19, -depth / 2 + 0.5);
+            courtGroup.add(borderN);
+
+            const borderS = new THREE.Mesh(new THREE.PlaneGeometry(width - 0.8, 0.22), lineMat);
+            borderS.rotation.x = -Math.PI / 2;
+            borderS.position.set(0, 0.19, depth / 2 - 0.5);
+            courtGroup.add(borderS);
+
+            const centerLine = new THREE.Mesh(new THREE.PlaneGeometry(0.24, depth - 0.8), lineMat);
+            centerLine.rotation.x = -Math.PI / 2;
+            centerLine.position.set(0, 0.19, 0);
+            courtGroup.add(centerLine);
+
+            // Jaring tengah gelanggang (Net)
+            const netPostMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6 });
+            const postGeo = new THREE.CylinderGeometry(0.12, 0.12, 2.2, 6);
+            for (let pz of [-depth / 2 + 0.3, depth / 2 - 0.3]) {
+                const post = new THREE.Mesh(postGeo, netPostMat);
+                post.position.set(0, 1.1, pz);
+                courtGroup.add(post);
+            }
+            const netMesh = new THREE.Mesh(
+                new THREE.PlaneGeometry(0.08, 0.95),
+                new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75, side: THREE.DoubleSide })
+            );
+            netMesh.rotation.y = Math.PI / 2;
+            netMesh.scale.set(depth / 0.08, 1, 1);
+            netMesh.position.set(0, 1.55, 0);
+            courtGroup.add(netMesh);
+
+            return courtGroup;
+        }
+
         function createPalmTree() {
             const tree = new THREE.Group();
-            const trunkMat = new THREE.MeshStandardMaterial({ color: 0x78716c, roughness: 0.9 });
-            const leafMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.6 });
-
-            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.4, 6.5, 7), trunkMat);
+            const trunk = new THREE.Mesh(sharedMaterials.trunkGeo, sharedMaterials.trunk);
             trunk.position.y = 3.25;
             trunk.castShadow = true;
             tree.add(trunk);
 
             for (let i = 0; i < 6; i++) {
-                const frond = new THREE.Mesh(new THREE.ConeGeometry(1.4, 3.6, 4), leafMat);
+                const frond = new THREE.Mesh(sharedMaterials.frondGeo, sharedMaterials.leaf);
                 frond.position.y = 6.5;
                 frond.rotation.z = Math.PI / 3;
                 frond.rotation.y = (i * Math.PI) / 3;
                 frond.translateY(1.3);
-                frond.castShadow = true;
                 tree.add(frond);
             }
             return tree;
         }
 
-        // Bina model kereta ringkas di petak parkir
         function createSimpleCar(colorHex) {
             const car = new THREE.Group();
             const bodyMat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.35, metalness: 0.4 });
-            const glassMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.1 });
-
-            const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.85, 4.2), bodyMat);
+            const chassis = new THREE.Mesh(sharedMaterials.carChassisGeo, bodyMat);
             chassis.position.y = 0.55;
             chassis.castShadow = true;
             car.add(chassis);
 
-            const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.7, 2.2), glassMat);
+            const cabin = new THREE.Mesh(sharedMaterials.carCabinGeo, sharedMaterials.winDark);
             cabin.position.set(0, 1.25, -0.15);
             car.add(cabin);
-
             return car;
         }
 
-        // Bina tiang lampu jalan yang menyala pada waktu malam
         function createStreetLamp() {
             const lampGroup = new THREE.Group();
-            const poleMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.3 });
-
-            const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 9.5, 8), poleMat);
+            const pole = new THREE.Mesh(sharedMaterials.poleGeo, sharedMaterials.pole);
             pole.position.y = 4.75;
-            pole.castShadow = true;
             lampGroup.add(pole);
 
-            const arm = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.15, 2.2), poleMat);
+            const arm = new THREE.Mesh(sharedMaterials.armGeo, sharedMaterials.pole);
             arm.position.set(0, 9.4, 0.9);
             lampGroup.add(arm);
 
-            const bulbMat = new THREE.MeshStandardMaterial({
-                color: 0xfef3c7,
-                emissive: 0xfbbf24,
-                emissiveIntensity: 0
-            });
-            streetLampBulbs.push(bulbMat);
-
-            const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.2, 0.8), bulbMat);
+            const bulb = new THREE.Mesh(sharedMaterials.bulbGeo, sharedMaterials.bulb);
             bulb.position.set(0, 9.28, 1.7);
             lampGroup.add(bulb);
 
@@ -855,14 +1070,14 @@
         }
 
         function init() {
+            initSharedMaterials();
             const container = document.getElementById('canvas-container');
 
             scene = new THREE.Scene();
-            // Latar putih kelabu cerah studio seperti Pagoh 3D pada waktu siang
             scene.background = new THREE.Color(0xeef2f6);
-            scene.fog = new THREE.FogExp2(0xeef2f6, 0.0016);
+            scene.fog = new THREE.FogExp2(0xeef2f6, 0.0015);
 
-            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 1, 1000);
+            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 1, 800);
             camera.position.copy(targetCamPos);
 
             renderer = new THREE.WebGLRenderer({
@@ -871,8 +1086,7 @@
                 preserveDrawingBuffer: true
             });
             renderer.setSize(window.innerWidth, window.innerHeight);
-            // Hadkan pixelRatio supaya prestasi 60FPS lancar pada telefon pintar
-            renderer.setPixelRatio(Math.min(window.devicePixelRatio, window.innerWidth < 768 ? 1.35 : 1.75));
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, window.innerWidth < 768 ? 1.5 : 2));
             renderer.shadowMap.enabled = true;
             renderer.shadowMap.type = THREE.PCFShadowMap;
             renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -881,13 +1095,12 @@
 
             controls = new THREE.OrbitControls(camera, renderer.domElement);
             controls.enableDamping = true;
-            controls.dampingFactor = 0.06;
+            controls.dampingFactor = 0.07;
             controls.maxPolarAngle = Math.PI / 2 - 0.04;
             controls.minDistance = 20;
             controls.maxDistance = 320;
             controls.target.copy(targetLookAt);
 
-            // Pencahayaan Siang
             ambientLight = new THREE.AmbientLight(0xffffff, 0.55);
             scene.add(ambientLight);
 
@@ -900,7 +1113,7 @@
             dirLight.shadow.mapSize.width = 1024;
             dirLight.shadow.mapSize.height = 1024;
             dirLight.shadow.camera.near = 10;
-            dirLight.shadow.camera.far = 380;
+            dirLight.shadow.camera.far = 360;
             const d = 125;
             dirLight.shadow.camera.left = -d;
             dirLight.shadow.camera.right = d;
@@ -909,37 +1122,29 @@
             dirLight.shadow.bias = -0.0005;
             scene.add(dirLight);
 
-            // Tapak Utama Kampus (dicondongkan ~30° mengikut orientasi peta satelit sebenar)
             campusSite = new THREE.Group();
             campusSite.name = "KPTM_Kota_Bharu_Campus";
-            campusSite.rotation.y = 0.52;
+            campusSite.rotation.y = CAMPUS_ANGLE;
             scene.add(campusSite);
 
-            // Permukaan jalan & dataran kampus (blend lembut dengan latar studio)
             const groundMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.92 });
-            groundMesh = new THREE.Mesh(new THREE.PlaneGeometry(460, 420), groundMat);
+            groundMesh = new THREE.Mesh(new THREE.PlaneGeometry(460, 440), groundMat);
             groundMesh.rotation.x = -Math.PI / 2;
             groundMesh.receiveShadow = true;
             campusSite.add(groundMesh);
 
-            // Dataran parkir hadapan Blok Admin
             const plazaMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.85 });
             const frontPlaza = new THREE.Mesh(new THREE.PlaneGeometry(78, 17), plazaMat);
             frontPlaza.rotation.x = -Math.PI / 2;
-            frontPlaza.position.set(-52, 0.04, 37);
+            frontPlaza.position.set(-52, 0.04, 38.5);
             frontPlaza.receiveShadow = true;
             campusSite.add(frontPlaza);
 
-            // Padang Petanque di hadapan Blok Admin (sebelah kanan deretan palma hadapan)
+            // Padang Petanque di hadapan Blok Admin
             const petanqueGroup = new THREE.Group();
-            petanqueGroup.position.set(-34, 0.06, 41.5);
-
-            const petanqueBorder = new THREE.Mesh(
-                new THREE.BoxGeometry(28, 0.22, 6.2),
-                new THREE.MeshStandardMaterial({ color: 0xc25952, roughness: 0.6 })
-            );
+            petanqueGroup.position.set(-34, 0.06, 43);
+            const petanqueBorder = new THREE.Mesh(new THREE.BoxGeometry(28, 0.22, 6.2), sharedMaterials.roofRed);
             petanqueBorder.position.y = 0.11;
-            petanqueBorder.receiveShadow = true;
             petanqueGroup.add(petanqueBorder);
 
             const petanqueSurface = new THREE.Mesh(
@@ -947,227 +1152,192 @@
                 new THREE.MeshStandardMaterial({ color: 0xd6d3d1, roughness: 0.92 })
             );
             petanqueSurface.position.y = 0.12;
-            petanqueSurface.receiveShadow = true;
-            petanqueGroup.add(petanqueSurface);
-
-            // Garisan pembahagi petak gelanggang petanque
-            const petanqueLineMat = new THREE.MeshBasicMaterial({ color: 0xb91c1c });
-            for (let lx of [-4.5, 4.5]) {
-                const line = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 4.6), petanqueLineMat);
-                line.rotation.x = -Math.PI / 2;
-                line.position.set(lx, 0.26, 0);
-                petanqueGroup.add(line);
-            }
-            campusSite.add(petanqueGroup);
-
-            // Kotak kosong mewakili AEON Mall di seberang Jalan Maulana Khurasan berhadapan Blok Admin
+            // Kotak AEON Mall separa lutsinar (transparent) supaya tidak menghalang pandangan kolej
             const aeonGroup = new THREE.Group();
-            aeonGroup.position.set(-48, 0, 108);
-
+            aeonGroup.position.set(-48, 0, 110);
             const aeonMassing = new THREE.Mesh(
                 new THREE.BoxGeometry(118, 22, 68),
                 new THREE.MeshStandardMaterial({
                     color: 0xe2e8f0,
                     roughness: 0.75,
-                    metalness: 0.05
+                    metalness: 0.05,
+                    transparent: true,
+                    opacity: 0.32,
+                    depthWrite: false
                 })
             );
             aeonMassing.position.y = 11;
-            aeonMassing.castShadow = true;
-            aeonMassing.receiveShadow = true;
             aeonGroup.add(aeonMassing);
 
-            // Garis luar halus pada kotak AEON Mall supaya nampak kemas sebagai bangunan rujukan seberang jalan
             const aeonEdges = new THREE.LineSegments(
                 new THREE.EdgesGeometry(new THREE.BoxGeometry(118, 22, 68)),
-                new THREE.LineBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.65 })
+                new THREE.LineBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.42 })
             );
             aeonEdges.position.y = 11;
             aeonGroup.add(aeonEdges);
 
-            // Papan teks ringkas pada fasad kotak AEON Mall
             const aeonCanvas = document.createElement('canvas');
-            aeonCanvas.width = 512;
-            aeonCanvas.height = 128;
+            aeonCanvas.width = 256;
+            aeonCanvas.height = 64;
             const actx = aeonCanvas.getContext('2d');
-            actx.fillStyle = '#e2e8f0';
-            actx.fillRect(0, 0, 512, 128);
-            actx.fillStyle = '#64748b';
-            actx.font = '700 40px Inter, Arial, sans-serif';
+            actx.clearRect(0, 0, 256, 64);
+            actx.fillStyle = 'rgba(241, 245, 249, 0.75)';
+            actx.fillRect(0, 0, 256, 64);
+            actx.fillStyle = '#475569';
+            actx.font = '700 22px Inter, Arial, sans-serif';
             actx.textAlign = 'center';
             actx.textBaseline = 'middle';
-            actx.fillText('Aeon Mall', 256, 64);
+            actx.fillText('Aeon Mall', 128, 32);
 
             const aeonSign = new THREE.Mesh(
                 new THREE.PlaneGeometry(44, 11),
-                new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(aeonCanvas) })
+                new THREE.MeshBasicMaterial({
+                    map: new THREE.CanvasTexture(aeonCanvas),
+                    transparent: true,
+                    opacity: 0.65,
+                    depthWrite: false
+                })
             );
             aeonSign.position.set(0, 14, -34.2);
             aeonSign.rotation.y = Math.PI;
             aeonGroup.add(aeonSign);
-
             campusSite.add(aeonGroup);
 
-            // Gelanggang sukan di antara Blok B & Blok A (celah yang lebih luas)
-            const courtMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.75 });
-            const court = new THREE.Mesh(new THREE.PlaneGeometry(32, 9.5), courtMat);
-            court.rotation.x = -Math.PI / 2;
-            court.position.set(-36, 0.05, -23.5);
-            court.receiveShadow = true;
-            campusSite.add(court);
+            // =========================================================================
+            // LALUAN TENGAH YANG DILUASKAN & GELANGGANG SUKAN DI TENGAH-TENGAH (z = -26)
+            // =========================================================================
+            // Laluan asfalt berturap luas di antara (Blok B / Akademik) & (Blok A / C)
+            const centralAvenue = new THREE.Mesh(
+                new THREE.PlaneGeometry(182, 22),
+                new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.85 })
+            );
+            centralAvenue.rotation.x = -Math.PI / 2;
+            centralAvenue.position.set(-2, 0.03, -26);
+            centralAvenue.receiveShadow = true;
+            campusSite.add(centralAvenue);
+
+            // Gelanggang Sukan 1 (Antara Blok B & Blok A di sebelah Barat)
+            const courtWest = createSportsCourt(-46, -26, 36, 12.5, 0x0284c7);
+            campusSite.add(courtWest);
+
+            // Gelanggang Sukan 2 (Antara Blok Akademik & Blok C di sebelah Timur)
+            const courtEast = createSportsCourt(46, -26, 38, 12.5, 0x0d9488);
+            campusSite.add(courtEast);
 
             // Padang rumput hijau di sebelah utara Blok C
             const grassMat = new THREE.MeshStandardMaterial({ color: 0x4d7c0f, roughness: 0.9 });
             const greenField = new THREE.Mesh(new THREE.PlaneGeometry(80, 22), grassMat);
             greenField.rotation.x = -Math.PI / 2;
-            greenField.position.set(48, 0.04, -59);
+            greenField.position.set(48, 0.04, -67);
             greenField.receiveShadow = true;
             campusSite.add(greenField);
 
-            // Jalan Maulana Khurasan di bahagian selatan
-            const roadMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85 });
-            const mainRoad = new THREE.Mesh(new THREE.PlaneGeometry(255, 18), roadMat);
+            // Jalan Maulana Khurasan di hadapan kampus
+            const mainRoad = new THREE.Mesh(
+                new THREE.PlaneGeometry(255, 18),
+                new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85 })
+            );
             mainRoad.rotation.x = -Math.PI / 2;
-            mainRoad.position.set(0, 0.03, 55);
+            mainRoad.position.set(0, 0.03, 57);
             mainRoad.receiveShadow = true;
             campusSite.add(mainRoad);
 
-            // Pembahagi jalan berumput & garisan putih
             const divider = new THREE.Mesh(new THREE.PlaneGeometry(255, 2.2), grassMat);
             divider.rotation.x = -Math.PI / 2;
-            divider.position.set(0, 0.05, 65);
+            divider.position.set(0, 0.05, 67);
             campusSite.add(divider);
 
             const dashMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+            const dashGeo = new THREE.PlaneGeometry(4.5, 0.4);
             for (let rx = -115; rx <= 115; rx += 10) {
-                const dash = new THREE.Mesh(new THREE.PlaneGeometry(4.5, 0.4), dashMat);
+                const dash = new THREE.Mesh(dashGeo, dashMat);
                 dash.rotation.x = -Math.PI / 2;
-                dash.position.set(rx, 0.05, 55);
+                dash.position.set(rx, 0.05, 57);
                 campusSite.add(dash);
             }
 
-            // 1. Blok Admin (Hadapan Kiri - Menara Logo menghadap +Z)
-            const blokAdmin = createKptmBlock({
-                length: 66,
-                width: 17.5,
-                bays: 10,
-                hasTower: true,
-                towerSide: 1,
-                hasGrayBackHalf: false
-            });
+            // 1. Blok Admin (z = 22)
+            const blokAdmin = createKptmBlock({ length: 66, width: 17.5, bays: 10, hasTower: true, towerSide: 1, hasGrayBackHalf: false });
             blokAdmin.name = "Blok_Admin";
-            blokAdmin.position.set(-52, 0, 20);
+            blokAdmin.position.set(-52, 0, 22);
             campusSite.add(blokAdmin);
             blockMeshes["Blok Admin"] = blokAdmin;
 
-            // 2. Blok B (Tengah Kiri - Menara Logo menghadap -Z selari dengan Blok Akademik)
-            const blokB = createKptmBlock({
-                length: 66,
-                width: 18,
-                bays: 10,
-                hasTower: true,
-                towerSide: -1,
-                hasGrayBackHalf: true
-            });
+            // 2. Blok B (z = -6)
+            const blokB = createKptmBlock({ length: 66, width: 18, bays: 10, hasTower: true, towerSide: -1, hasGrayBackHalf: true });
             blokB.name = "Blok_B";
-            blokB.position.set(-52, 0, -8.5);
+            blokB.position.set(-52, 0, -6);
             campusSite.add(blokB);
             blockMeshes["Blok B"] = blokB;
 
-            // 3. Blok A (Utara Kiri)
-            const blokA = createKptmBlock({
-                length: 66,
-                width: 18,
-                bays: 10,
-                hasTower: false,
-                towerSide: 1,
-                hasGrayBackHalf: true
-            });
+            // 3. Blok A (z = -46 — jarak luas dari Blok B)
+            const blokA = createKptmBlock({ length: 66, width: 18, bays: 10, hasTower: false, towerSide: 1, hasGrayBackHalf: true });
             blokA.name = "Blok_A";
-            blokA.position.set(-52, 0, -38.5);
+            blokA.position.set(-52, 0, -46);
             campusSite.add(blokA);
             blockMeshes["Blok A"] = blokA;
 
-            // 4. Blok Akademik (Bawah Kanan - Memanjang selari dengan Blok B)
-            const blokAkademik = createKptmBlock({
-                length: 82,
-                width: 18,
-                bays: 12,
-                hasTower: true,
-                towerSide: -1,
-                hasGrayBackHalf: false
-            });
+            // 4. Blok Akademik (z = -6)
+            const blokAkademik = createKptmBlock({ length: 82, width: 18, bays: 12, hasTower: true, towerSide: -1, hasGrayBackHalf: false });
             blokAkademik.name = "Blok_Akademik";
-            blokAkademik.position.set(48, 0, -8.5);
+            blokAkademik.position.set(48, 0, -6);
             campusSite.add(blokAkademik);
             blockMeshes["Blok Akademik"] = blokAkademik;
 
-            // Bina struktur dalaman 3 aras pelan lantai di dalam Blok Akademik (kelihatan dalam mod X-Ray)
-            buildAkademikInteriorFloors(blokAkademik);
-
-            // 5. Blok C (Atas Kanan - Selari dengan Blok A)
-            const blokC = createKptmBlock({
-                length: 78,
-                width: 18,
-                bays: 11,
-                hasTower: false,
-                towerSide: 1,
-                hasGrayBackHalf: true
-            });
+            // 5. Blok C (z = -46 — jarak luas dari Blok Akademik)
+            const blokC = createKptmBlock({ length: 78, width: 18, bays: 11, hasTower: false, towerSide: 1, hasGrayBackHalf: true });
             blokC.name = "Blok_C";
-            blokC.position.set(48, 0, -38.5);
+            blokC.position.set(48, 0, -46);
             campusSite.add(blokC);
             blockMeshes["Blok C"] = blokC;
 
-            // Pokok palma & tiang lampu di sepanjang Jalan Maulana Khurasan
+            // Pokok palma & tiang lampu jalan utama
             const carColors = [0xdc2626, 0x2563eb, 0xfacc15, 0xf8fafc, 0x1e293b, 0x94a3b8];
             for (let x = -100; x <= 100; x += 22) {
                 const palm = createPalmTree();
-                palm.position.set(x, 0, 45);
+                palm.position.set(x, 0, 47);
                 campusSite.add(palm);
 
                 const lamp = createStreetLamp();
-                lamp.position.set(x + 10, 0, 46.5);
+                lamp.position.set(x + 10, 0, 48.5);
                 lamp.rotation.y = Math.PI;
                 campusSite.add(lamp);
             }
 
-            // Tiang lampu di lorong tengah Jalan KPTM (celah yang lebih luas antara baris blok)
-            for (let x = -72; x <= 82; x += 28) {
-                const alleyLamp = createStreetLamp();
-                alleyLamp.position.set(x, 0, -23.5);
-                campusSite.add(alleyLamp);
+            // Tiang lampu menerangi laluan tengah & gelanggang sukan (z = -17.5 & z = -34.5)
+            for (let x = -74; x <= 80; x += 30) {
+                const lampSouth = createStreetLamp();
+                lampSouth.position.set(x, 0, -17.5);
+                lampSouth.rotation.y = Math.PI;
+                campusSite.add(lampSouth);
+
+                const lampNorth = createStreetLamp();
+                lampNorth.position.set(x + 12, 0, -34.5);
+                campusSite.add(lampNorth);
             }
 
-            // Kereta parkir di hadapan Blok Admin & lorong tengah
+            // Kereta parkir di hadapan Blok Admin & bahagian tengah laluan
             const frontCarX = [-78, -70, -62, -40, -32, -24];
             frontCarX.forEach((cx, idx) => {
                 const car = createSimpleCar(carColors[idx % carColors.length]);
-                car.position.set(cx, 0, 33);
+                car.position.set(cx, 0, 34.5);
                 campusSite.add(car);
             });
 
-            for (let cx = 10; cx <= 80; cx += 6.5) {
+            // Kereta parkir di zon tengah antara dua gelanggang sukan (-15 hingga +15)
+            for (let cx = -14; cx <= 14; cx += 6.5) {
                 const alleyCar = createSimpleCar(carColors[Math.floor(Math.abs(cx)) % carColors.length]);
-                alleyCar.position.set(cx, 0, -23.5);
+                alleyCar.position.set(cx, 0, -26);
                 campusSite.add(alleyCar);
             }
 
             window.addEventListener('resize', onWindowResize);
+            controls.addEventListener('start', () => { isTransitioning = false; });
 
-            // Hentikan animasi kamera automatik jika pengguna mula menyentuh/menggerakkan tetikus
-            controls.addEventListener('start', () => {
-                isTransitioning = false;
-            });
-
-            // Bina label kapsul terapung di atas setiap 5 blok
             createFloatingBlockLabels();
-
-            // Sokongan parameter URL untuk integrasi terus di laman web / iframe lain
             applyURLParameters();
         }
 
-        // Bina label kapsul putih terapung di atas setiap 5 blok (gaya UTHM Pagoh 3D)
         function createFloatingBlockLabels() {
             const container = document.getElementById('floating-labels-container');
             if (!container) return;
@@ -1185,465 +1355,37 @@
                     focusBlock(index);
                 });
                 container.appendChild(pill);
-
-                blockPillElements.push({
-                    el: pill,
-                    block: block,
-                    index: index
-                });
+                blockPillElements.push({ el: pill, block: block, index: index });
             });
         }
 
-        // Kemas kini kedudukan skrin 2D bagi label kapsul berdasarkan unjuran kamera 3D
         function updateFloatingLabels() {
-            if (!camera || !campusSite || blockPillElements.length === 0) return;
+            if (!camera || blockPillElements.length === 0) return;
 
-            const angle = campusSite.rotation.y;
-            const cosA = Math.cos(angle);
-            const sinA = Math.sin(angle);
-            const widthHalf = window.innerWidth / 2;
-            const heightHalf = window.innerHeight / 2;
-            const tempVec = new THREE.Vector3();
+            const widthHalf = window.innerWidth * 0.5;
+            const heightHalf = window.innerHeight * 0.5;
 
-            blockPillElements.forEach(item => {
+            for (let i = 0; i < blockPillElements.length; i++) {
+                const item = blockPillElements[i];
                 const b = item.block;
-                // Sembunyikan kapsul blok lain jika mod X-Ray Blok Akademik aktif
-                if (isAkademikXrayActive && b.id !== 'blok-akademik') {
-                    item.el.style.display = 'none';
-                    return;
+                const worldX = b.pos.x * COS_A + b.pos.z * SIN_A;
+                const worldZ = -b.pos.x * SIN_A + b.pos.z * COS_A;
+
+                _tempVec.set(worldX, b.labelHeight, worldZ).project(camera);
+
+                if (_tempVec.z > 1) {
+                    item.el.style.visibility = 'hidden';
+                    continue;
                 }
 
-                const worldX = b.pos.x * cosA + b.pos.z * sinA;
-                const worldZ = -b.pos.x * sinA + b.pos.z * cosA;
-                tempVec.set(worldX, b.labelHeight, worldZ);
-                tempVec.project(camera);
+                const x = (_tempVec.x * widthHalf) + widthHalf;
+                const y = -(_tempVec.y * heightHalf) + heightHalf;
 
-                if (tempVec.z > 1) {
-                    item.el.style.display = 'none';
-                    return;
-                }
-
-                const x = (tempVec.x * widthHalf) + widthHalf;
-                const y = -(tempVec.y * heightHalf) + heightHalf;
-
-                item.el.style.display = 'block';
-                item.el.style.left = `${x}px`;
-                item.el.style.top = `${y}px`;
-            });
-        }
-
-        // Jana tekstur label nama bilik yang ringan & jelas dibaca pada setiap petak pelan lantai
-        function createRoomLabelTexture(code, bgColorHex) {
-            const canvas = document.createElement('canvas');
-            canvas.width = 192;
-            canvas.height = 96;
-            const ctx = canvas.getContext('2d');
-
-            const hexStr = '#' + bgColorHex.toString(16).padStart(6, '0');
-            ctx.fillStyle = hexStr;
-            ctx.fillRect(0, 0, 192, 96);
-
-            ctx.fillStyle = 'rgba(15, 23, 42, 0.42)';
-            ctx.fillRect(6, 6, 180, 84);
-
-            ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
-            ctx.lineWidth = 3;
-            ctx.strokeRect(6, 6, 180, 84);
-
-            ctx.fillStyle = '#ffffff';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-
-            const fontSize = code.length > 14 ? 16 : (code.length > 9 ? 21 : 28);
-            ctx.font = `800 ${fontSize}px Inter, Arial, sans-serif`;
-            ctx.fillText(code, 96, 48);
-
-            const tex = new THREE.CanvasTexture(canvas);
-            tex.generateMipmaps = false;
-            tex.minFilter = THREE.LinearFilter;
-            return tex;
-        }
-
-        // Bina susun atur 3 aras bilik yang ringan & jelas mengikut pelan lantai di dalam Blok Akademik
-        function buildAkademikInteriorFloors(blokAkademikMesh) {
-            akademikInteriorGroup = new THREE.Group();
-            akademikInteriorGroup.name = "Akademik_Interior_FloorPlans";
-            akademikInteriorGroup.rotation.y = Math.PI;
-            akademikInteriorGroup.visible = false;
-            roomRegistry.length = 0;
-
-            const slabMat = new THREE.MeshBasicMaterial({
-                color: 0xe2e8f0,
-                transparent: true,
-                opacity: 0.78
-            });
-            const corridorMat = new THREE.MeshBasicMaterial({
-                color: 0x94a3b8,
-                transparent: true,
-                opacity: 0.5
-            });
-            const sharedSlabGeo = new THREE.BoxGeometry(81.2, 0.22, 17.2);
-            const sharedCorridorGeo = new THREE.PlaneGeometry(76, 1.5);
-
-            akademikFloorPlans.forEach(floorData => {
-                const fGroup = new THREE.Group();
-                fGroup.name = `Floor_${floorData.level}`;
-
-                // Papak lantai aras (Floor Slab)
-                const slab = new THREE.Mesh(sharedSlabGeo, slabMat);
-                slab.position.set(0, floorData.yBase, 0);
-                fGroup.add(slab);
-
-                // Laluan koridor tengah
-                const corridor = new THREE.Mesh(sharedCorridorGeo, corridorMat);
-                corridor.rotation.x = -Math.PI / 2;
-                corridor.position.set(0, floorData.yBase + 0.14, 0);
-                fGroup.add(corridor);
-
-                // Bina setiap petak bilik secara ringan (MeshBasicMaterial pantas & jelas tanpa beban shader)
-                floorData.rooms.forEach(room => {
-                    const roomGroup = new THREE.Group();
-                    roomGroup.position.set(room.x, floorData.yBase + floorData.height / 2, room.z);
-
-                    const boxMat = new THREE.MeshBasicMaterial({
-                        color: room.color,
-                        transparent: true,
-                        opacity: 0.85
-                    });
-
-                    const boxGeo = new THREE.BoxGeometry(room.w - 0.35, floorData.height - 0.6, room.d - 0.35);
-                    const boxMesh = new THREE.Mesh(boxGeo, boxMat);
-                    roomGroup.add(boxMesh);
-
-                    // Label kod kelas pada bahagian atas petak supaya jelas dari sudut atas & sisi
-                    const labelTex = createRoomLabelTexture(room.code, room.color);
-                    const topLabelPlane = new THREE.Mesh(
-                        new THREE.PlaneGeometry(Math.min(room.w - 0.45, 14.5), Math.min(room.d - 0.45, 7.2)),
-                        new THREE.MeshBasicMaterial({ map: labelTex, transparent: true })
-                    );
-                    topLabelPlane.rotation.x = -Math.PI / 2;
-                    topLabelPlane.rotation.z = Math.PI;
-                    topLabelPlane.position.y = (floorData.height - 0.6) / 2 + 0.03;
-                    roomGroup.add(topLabelPlane);
-
-                    fGroup.add(roomGroup);
-
-                    roomRegistry.push({
-                        code: room.code,
-                        name: room.name,
-                        category: room.category,
-                        floorLevel: floorData.level,
-                        floorTitle: floorData.title,
-                        localPos: new THREE.Vector3(room.x, floorData.yBase + floorData.height / 2, room.z),
-                        mesh: boxMesh,
-                        originalColor: room.color,
-                        group: roomGroup
-                    });
-                });
-
-                floorGroups[floorData.level] = fGroup;
-                akademikInteriorGroup.add(fGroup);
-            });
-
-            blokAkademikMesh.add(akademikInteriorGroup);
-        }
-
-        // Semak sama ada sesuatu objek berada di dalam kumpulan induk tertentu
-        function isDescendantOf(obj, ancestor) {
-            if (!obj || !ancestor) return false;
-            let curr = obj;
-            while (curr) {
-                if (curr === ancestor) return true;
-                curr = curr.parent;
-            }
-            return false;
-        }
-
-        // Tukar kelegapan (transparency) pada keseluruhan sesuatu blok
-        function setBlockTransparency(blockMesh, opacityValue, isXrayShell = false) {
-            if (!blockMesh) return;
-            blockMesh.traverse(child => {
-                // Jangan ubah bahan dalaman pelan lantai Akademik
-                if (akademikInteriorGroup && isDescendantOf(child, akademikInteriorGroup)) {
-                    return;
-                }
-                if (child.isMesh && child.material) {
-                    const mats = Array.isArray(child.material) ? child.material : [child.material];
-                    mats.forEach(mat => {
-                        if (opacityValue < 1) {
-                            mat.transparent = true;
-                            mat.opacity = opacityValue;
-                            mat.depthWrite = false;
-                        } else {
-                            mat.transparent = false;
-                            mat.opacity = 1.0;
-                            mat.depthWrite = true;
-                        }
-                        mat.needsUpdate = true;
-                    });
-                }
-                if (child.isPointLight && isXrayShell) {
-                    child.intensity = 0;
-                }
-            });
-        }
-
-        // Aktifkan atau nyahaktifkan Mod X-Ray & Pelan Lantai Blok Akademik
-        function toggleAkademikXrayMode() {
-            if (isAkademikXrayActive) {
-                exitAkademikXrayMode();
-            } else {
-                enterAkademikXrayMode();
+                item.el.style.visibility = 'visible';
+                item.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -100%)`;
             }
         }
 
-        function enterAkademikXrayMode() {
-            isAkademikXrayActive = true;
-            // Nyahaktifkan bayang-bayang sementara dalam Mod X-Ray supaya pergerakan sangat lancar (60FPS)
-            renderer.shadowMap.enabled = false;
-
-            // Jadikan 4 blok lain lutsinar (transparent) supaya fokus 100% pada Blok Akademik
-            Object.entries(blockMeshes).forEach(([bName, bMesh]) => {
-                if (bName === "Blok Akademik") {
-                    // Cangkerang luar Blok Akademik jadi kaca X-ray lutsinar
-                    setBlockTransparency(bMesh, 0.14, true);
-                } else {
-                    // Blok lain jadi sangat lutsinar
-                    setBlockTransparency(bMesh, 0.10, false);
-                }
-            });
-
-            // Paparkan susun atur 3 aras bilik di dalam Blok Akademik
-            if (akademikInteriorGroup) {
-                akademikInteriorGroup.visible = true;
-            }
-            selectFloorLevel('all');
-
-            // Kemas kini UI & pastikan badan panel X-Ray terbuka
-            const xrayPanel = document.getElementById('xray-floor-panel');
-            if (xrayPanel) xrayPanel.classList.remove('hidden');
-
-            const xrayBody = document.getElementById('xray-panel-body');
-            const xrayChevron = document.getElementById('xray-panel-chevron');
-            if (xrayBody) xrayBody.classList.remove('hidden');
-            if (xrayChevron) xrayChevron.textContent = '▾';
-
-            const uiBlocks = document.getElementById('ui-blocks');
-            if (uiBlocks) uiBlocks.classList.add('md:hidden');
-
-            const btnXrayText = document.getElementById('btn-xray-text');
-            if (btnXrayText) btnXrayText.textContent = 'Tutup Mod X-Ray';
-
-            // Halakan kamera terus ke pandangan X-Ray Blok Akademik
-            const angle = 0.52;
-            const cosA = Math.cos(angle);
-            const sinA = Math.sin(angle);
-            const bx = 48, bz = -8.5;
-            const worldX = bx * cosA + bz * sinA;
-            const worldZ = -bx * sinA + bz * cosA;
-
-            const offX = 12 * cosA + 44 * sinA;
-            const offZ = -12 * sinA + 44 * cosA;
-
-            targetLookAt.set(worldX, 7, worldZ);
-            targetCamPos.set(worldX + offX, 42, worldZ + offZ);
-            isTransitioning = true;
-
-            showToast('Mod X-Ray Blok Akademik aktif: Pilih aras atau cari kelas.');
-        }
-
-        function exitAkademikXrayMode() {
-            isAkademikXrayActive = false;
-            renderer.shadowMap.enabled = true;
-
-            // Pulihkan kelegapan asal kesemua 5 blok
-            Object.values(blockMeshes).forEach(bMesh => {
-                setBlockTransparency(bMesh, 1.0, false);
-            });
-
-            if (akademikInteriorGroup) {
-                akademikInteriorGroup.visible = false;
-            }
-            clearRoomHighlight();
-
-            const xrayPanel = document.getElementById('xray-floor-panel');
-            if (xrayPanel) xrayPanel.classList.add('hidden');
-
-            const uiBlocks = document.getElementById('ui-blocks');
-            if (uiBlocks) uiBlocks.classList.remove('md:hidden');
-
-            const btnXrayText = document.getElementById('btn-xray-text');
-            if (btnXrayText) btnXrayText.textContent = 'Aktifkan Mod X-Ray & Pelan Lantai';
-        }
-
-        // Tapis paparan lantai demi lantai (Aras Bawah = 0, Aras 1 = 1, Aras 2 = 2, Semua = 'all')
-        function selectFloorLevel(level) {
-            activeFloorFilter = level;
-
-            document.querySelectorAll('.floor-btn').forEach(btn => {
-                const isMatch = String(btn.getAttribute('data-floor')) === String(level);
-                btn.classList.toggle('active-floor', isMatch);
-                btn.classList.toggle('bg-cyan-600', isMatch);
-                btn.classList.toggle('text-white', isMatch);
-                btn.classList.toggle('shadow', isMatch);
-                btn.classList.toggle('bg-slate-800', !isMatch);
-                btn.classList.toggle('text-slate-200', !isMatch);
-            });
-
-            [0, 1, 2].forEach(lvl => {
-                const grp = floorGroups[lvl];
-                if (!grp) return;
-                if (level === 'all') {
-                    grp.visible = true;
-                } else {
-                    grp.visible = (lvl === Number(level));
-                }
-            });
-
-            // Jika memilih satu aras spesifik, condongkan kamera sedikit lebih tinggi supaya pelan lantai jelas
-            if (level !== 'all') {
-                const angle = 0.52;
-                const cosA = Math.cos(angle);
-                const sinA = Math.sin(angle);
-                const bx = 48, bz = -8.5;
-                const worldX = bx * cosA + bz * sinA;
-                const worldZ = -bx * sinA + bz * cosA;
-                const floorY = Number(level) * 4.5 + 2;
-
-                const offX = 4 * cosA + 36 * sinA;
-                const offZ = -4 * sinA + 36 * cosA;
-
-                targetLookAt.set(worldX, floorY, worldZ);
-                targetCamPos.set(worldX + offX, 46, worldZ + offZ);
-                isTransitioning = true;
-            }
-        }
-
-        // Carian nama kelas atau ruang dalam Blok Akademik
-        function handleRoomSearch(queryText) {
-            const resultsBox = document.getElementById('room-search-results');
-            const clearBtn = document.getElementById('clear-search-btn');
-            if (!resultsBox) return;
-
-            const q = queryText.trim().toLowerCase();
-            if (clearBtn) clearBtn.classList.toggle('hidden', q.length === 0);
-
-            const matches = q.length === 0
-                ? roomRegistry.slice(0, 12)
-                : roomRegistry.filter(r =>
-                    r.code.toLowerCase().includes(q) ||
-                    r.name.toLowerCase().includes(q) ||
-                    r.category.toLowerCase().includes(q) ||
-                    r.floorTitle.toLowerCase().includes(q)
-                );
-
-            if (matches.length === 0) {
-                resultsBox.innerHTML = `<div class="p-3 text-xs text-slate-400 text-center">Tiada kelas ditemui untuk "${queryText}"</div>`;
-                resultsBox.classList.remove('hidden');
-                return;
-            }
-
-            resultsBox.innerHTML = matches.map((room, idx) => {
-                const regIndex = roomRegistry.indexOf(room);
-                return `
-                    <button type="button" onclick="highlightRoomByIndex(${regIndex})" class="w-full text-left px-3 py-2 hover:bg-cyan-600/25 transition-colors flex items-center justify-between gap-2">
-                        <div>
-                            <div class="text-xs font-bold text-white">${room.name}</div>
-                            <div class="text-[10px] text-slate-400">${room.category}</div>
-                        </div>
-                        <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-800 text-cyan-300 border border-slate-700">
-                            ${room.floorLevel === 0 ? 'Aras Bawah' : 'Aras ' + room.floorLevel}
-                        </span>
-                    </button>
-                `;
-            }).join('');
-            resultsBox.classList.remove('hidden');
-        }
-
-        function clearRoomSearch() {
-            const input = document.getElementById('room-search-input');
-            const resultsBox = document.getElementById('room-search-results');
-            const clearBtn = document.getElementById('clear-search-btn');
-            if (input) input.value = '';
-            if (resultsBox) resultsBox.classList.add('hidden');
-            if (clearBtn) clearBtn.classList.add('hidden');
-            clearRoomHighlight();
-        }
-
-        function clearRoomHighlight() {
-            if (highlightedRoomObj) {
-                highlightedRoomObj.mesh.material.color.setHex(highlightedRoomObj.originalColor);
-                highlightedRoomObj.mesh.material.opacity = 0.85;
-                highlightedRoomObj.group.scale.set(1, 1, 1);
-                highlightedRoomObj = null;
-            }
-            const infoBox = document.getElementById('selected-room-box');
-            if (infoBox) infoBox.classList.add('hidden');
-        }
-
-        // Sorot (Highlight) petak bilik 3D yang dipilih dan terbang kamera ke bilik tersebut
-        function highlightRoomByIndex(regIndex) {
-            const room = roomRegistry[regIndex];
-            if (!room) return;
-
-            if (!isAkademikXrayActive) {
-                enterAkademikXrayMode();
-            }
-
-            // Pastikan aras lantai bilik tersebut dipaparkan
-            selectFloorLevel(room.floorLevel);
-
-            clearRoomHighlight();
-            highlightedRoomObj = room;
-
-            // Tukar warna petak bilik kepada kuning keemasan terang
-            room.mesh.material.color.setHex(0xfacc15);
-            room.mesh.material.opacity = 0.98;
-            room.group.scale.set(1.04, 1.15, 1.04);
-
-            // Sembunyikan senarai dropdown carian
-            const resultsBox = document.getElementById('room-search-results');
-            if (resultsBox) resultsBox.classList.add('hidden');
-
-            const input = document.getElementById('room-search-input');
-            if (input) input.value = room.name;
-
-            // Papar kad maklumat bilik yang ditemui
-            const infoBox = document.getElementById('selected-room-box');
-            if (infoBox) {
-                document.getElementById('selected-room-floor').textContent = room.floorTitle;
-                document.getElementById('selected-room-name').textContent = room.name;
-                document.getElementById('selected-room-category').textContent = room.category;
-                infoBox.classList.remove('hidden');
-            }
-
-            // Pada skrin telefon, sorokkan badan panel X-Ray secara automatik selepas pilih bilik supaya pandangan 3D jelas
-            if (window.innerWidth < 640) {
-                const xrayBody = document.getElementById('xray-panel-body');
-                const xrayChevron = document.getElementById('xray-panel-chevron');
-                if (xrayBody) xrayBody.classList.add('hidden');
-                if (xrayChevron) xrayChevron.textContent = '▸';
-            }
-
-            // Kira koordinat dunia sebenar bagi petak bilik tersebut & fokus kamera
-            const blokAkademik = blockMeshes["Blok Akademik"];
-            if (blokAkademik) {
-                blokAkademik.updateMatrixWorld(true);
-                const worldRoomPos = room.localPos.clone().applyMatrix4(blokAkademik.matrixWorld);
-
-                const angle = 0.52;
-                const cosA = Math.cos(angle);
-                const sinA = Math.sin(angle);
-                const camOffX = 0 * cosA + 22 * sinA;
-                const camOffZ = 0 * sinA + 22 * cosA;
-
-                targetLookAt.copy(worldRoomPos);
-                targetCamPos.set(worldRoomPos.x + camOffX, worldRoomPos.y + 20, worldRoomPos.z + camOffZ);
-                isTransitioning = true;
-            }
-        }
-
-        // Fungsi sorok / buka mana-mana papan kawalan (dropdown collapse)
         function togglePanelCollapse(bodyId, chevronId) {
             const body = document.getElementById(bodyId);
             const chevron = document.getElementById(chevronId);
@@ -1660,7 +1402,6 @@
             }
         }
 
-        // Papar / tutup kad maklumat blok
         function showBlockInfo(block, index) {
             const card = document.getElementById('block-info-card');
             if (!card || !block) return;
@@ -1668,14 +1409,23 @@
             document.getElementById('info-block-desc').textContent = block.desc;
             document.getElementById('info-block-tag').textContent = block.tag;
 
-            // Paparkan butang khas Mod X-Ray & Pelan Lantai jika Blok Akademik dipilih
             const xrayTrigger = document.getElementById('akademik-xray-trigger');
-            if (xrayTrigger) {
-                xrayTrigger.classList.toggle('hidden', block.id !== 'blok-akademik');
+            const xrayLink = document.getElementById('btn-open-xray-page');
+            const xrayLabel = document.getElementById('btn-open-xray-label');
+            if (xrayTrigger && xrayLink) {
+                const url = block.detailUrl && block.detailUrl.trim();
+                if (url) {
+                    xrayLink.href = url;
+                    if (xrayLabel && block.actionLabel) {
+                        xrayLabel.textContent = block.actionLabel;
+                    }
+                    xrayTrigger.classList.remove('hidden');
+                } else {
+                    xrayTrigger.classList.add('hidden');
+                }
             }
 
             card.classList.remove('hidden');
-
             blockPillElements.forEach((item, idx) => {
                 item.el.classList.toggle('active-pill', idx === index);
             });
@@ -1687,36 +1437,28 @@
             blockPillElements.forEach(item => item.el.classList.remove('active-pill'));
         }
 
-        // Papar notifikasi ringkas kepada pengguna
         function showToast(message) {
             const toast = document.getElementById('toast-msg');
             if (!toast) return;
             toast.textContent = message;
             toast.classList.remove('opacity-0');
             clearTimeout(toast._timer);
-            toast._timer = setTimeout(() => {
-                toast.classList.add('opacity-0');
-            }, 3200);
+            toast._timer = setTimeout(() => { toast.classList.add('opacity-0'); }, 3200);
         }
 
-        // Sembunyi / papar elemen UI untuk kegunaan pembentangan atau embed bersih
         function toggleUIMode(forceHide) {
             isUIHidden = typeof forceHide === 'boolean' ? forceHide : !isUIHidden;
-            const panels = ['ui-header', 'ui-blocks', 'ui-controls'];
-            panels.forEach(id => {
+            ['ui-header', 'ui-blocks', 'ui-controls'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.style.display = isUIHidden ? 'none' : '';
             });
             const restoreBtn = document.getElementById('restore-ui-btn');
-            if (restoreBtn) {
-                restoreBtn.classList.toggle('hidden', !isUIHidden);
-            }
+            if (restoreBtn) restoreBtn.classList.toggle('hidden', !isUIHidden);
         }
 
-        // Eksport keseluruhan model 3D kampus ke format binari .GLB (sesuai untuk Blender, Unity, Web)
         function exportGLBModel() {
             if (typeof THREE.GLTFExporter === 'undefined') {
-                showToast('Pengeksport GLTF sedang dimuatkan, sila cuba sebentar lagi.');
+                showToast('Pengeksport GLTF sedang dimuatkan...');
                 return;
             }
             showToast('Menjana fail 3D (.glb)...');
@@ -1737,18 +1479,16 @@
                         showToast('Fail KPTM_Kota_Bharu_3D.glb berjaya dimuat turun!');
                     },
                     function (error) {
-                        console.error('Ralat eksport GLB:', error);
+                        console.error(error);
                         showToast('Gagal mengeksport model 3D.');
                     },
                     { binary: true }
                 );
             } catch (err) {
                 console.error(err);
-                showToast('Ralat semasa memproses eksport .GLB.');
             }
         }
 
-        // Tangkap gambar skrin HD terus daripada paparan 3D semasa
         function captureSnapshot() {
             try {
                 renderer.render(scene, camera);
@@ -1762,21 +1502,19 @@
                 showToast('Tangkapan skrin HD berjaya disimpan!');
             } catch (err) {
                 console.error(err);
-                showToast('Gagal menyimpan gambar tangkapan skrin.');
             }
         }
 
-        // Gunakan parameter URL jika disematkan (embed) di laman web atau sistem lain
         function applyURLParameters() {
             try {
                 const params = new URLSearchParams(window.location.search);
-                if (params.get('time') === 'night' && !isNight) {
-                    toggleTimeOfDay();
+                if (params.get('skipStart') === '1' || params.get('embed') === '1') {
+                    const overlay = document.getElementById('start-page-overlay');
+                    if (overlay) overlay.classList.add('start-dismissed');
                 }
+                if (params.get('time') === 'night' && !isNight) toggleTimeOfDay();
                 const view = params.get('view');
-                if (view) {
-                    setCameraView(view);
-                }
+                if (view) setCameraView(view);
                 const blockParam = params.get('block');
                 if (blockParam !== null) {
                     const num = parseInt(blockParam, 10);
@@ -1789,15 +1527,10 @@
                         if (idx !== -1) focusBlock(idx);
                     }
                 }
-                if (params.get('embed') === '1' || params.get('ui') === '0') {
-                    toggleUIMode(true);
-                }
-            } catch (e) {
-                console.warn('Parameter URL diabaikan:', e);
-            }
+                if (params.get('embed') === '1' || params.get('ui') === '0') toggleUIMode(true);
+            } catch (e) {}
         }
 
-        // Tukar mod pencahayaan Siang & Malam Sinematik
         function toggleTimeOfDay() {
             isNight = !isNight;
             document.body.classList.toggle('night-mode', isNight);
@@ -1807,31 +1540,31 @@
 
             if (isNight) {
                 scene.background = new THREE.Color(0x060b19);
-                scene.fog = new THREE.FogExp2(0x060b19, 0.0028);
+                scene.fog = new THREE.FogExp2(0x060b19, 0.0026);
                 if (groundMesh) groundMesh.material.color.setHex(0x475569);
                 ambientLight.intensity = 0.14;
                 hemiLight.intensity = 0.15;
                 dirLight.intensity = 0.18;
                 dirLight.color.setHex(0x6366f1);
 
-                nightPointLights.forEach(light => { light.intensity = 1.6; });
+                nightPointLights.forEach(light => { light.intensity = 1.65; });
                 litWindowMaterials.forEach(mat => {
                     mat.emissive.setHex(0xfde68a);
                     mat.emissiveIntensity = 0.85;
                 });
                 streetLampBulbs.forEach(mat => { mat.emissiveIntensity = 1.5; });
                 towerLedMaterials.forEach(mat => { mat.emissiveIntensity = 1.4; });
-                if (kptmLogoMaterial) kptmLogoMaterial.emissiveIntensity = 0.65;
+                if (kptmLogoMaterial) kptmLogoMaterial.emissiveIntensity = 0.7;
 
                 if (timeBtn) {
-                    timeBtn.classList.remove('bg-amber-500/20', 'hover:bg-amber-500/30', 'text-amber-300', 'border-amber-500/40');
-                    timeBtn.classList.add('bg-indigo-500/25', 'hover:bg-indigo-500/40', 'text-indigo-200', 'border-indigo-400/50');
+                    timeBtn.classList.remove('bg-amber-500/20', 'hover:bg-amber-500/35', 'text-amber-200', 'border-amber-400/35');
+                    timeBtn.classList.add('bg-indigo-500/25', 'hover:bg-indigo-500/40', 'text-indigo-200', 'border-indigo-400/40');
                 }
                 if (timeIcon) timeIcon.textContent = '🌙';
                 if (timeText) timeText.textContent = 'Malam';
             } else {
                 scene.background = new THREE.Color(0xeef2f6);
-                scene.fog = new THREE.FogExp2(0xeef2f6, 0.0016);
+                scene.fog = new THREE.FogExp2(0xeef2f6, 0.0015);
                 if (groundMesh) groundMesh.material.color.setHex(0xcbd5e1);
                 ambientLight.intensity = 0.55;
                 hemiLight.intensity = 0.5;
@@ -1848,64 +1581,55 @@
                 if (kptmLogoMaterial) kptmLogoMaterial.emissiveIntensity = 0;
 
                 if (timeBtn) {
-                    timeBtn.classList.remove('bg-indigo-500/25', 'hover:bg-indigo-500/40', 'text-indigo-200', 'border-indigo-400/50');
-                    timeBtn.classList.add('bg-amber-500/20', 'hover:bg-amber-500/30', 'text-amber-300', 'border-amber-500/40');
+                    timeBtn.classList.remove('bg-indigo-500/25', 'hover:bg-indigo-500/40', 'text-indigo-200', 'border-indigo-400/40');
+                    timeBtn.classList.add('bg-amber-500/20', 'hover:bg-amber-500/35', 'text-amber-200', 'border-amber-400/35');
                 }
                 if (timeIcon) timeIcon.textContent = '☀️';
                 if (timeText) timeText.textContent = 'Siang';
             }
         }
 
-        // Tukar sudut pandangan kamera melalui butang kawalan bawah
         function setCameraView(view, btnElement) {
             closeBlockInfo();
-            if (isAkademikXrayActive) {
-                exitAkademikXrayMode();
-            }
             if (btnElement) {
                 document.querySelectorAll('.cam-btn').forEach(btn => {
-                    btn.classList.remove('active', 'bg-red-600', 'text-white', 'shadow');
-                    btn.classList.add('bg-slate-800', 'text-slate-200');
+                    btn.classList.remove('active', 'bg-gradient-to-r', 'from-red-600', 'to-rose-600', 'text-white', 'shadow-lg', 'shadow-red-600/30');
+                    btn.classList.add('bg-white/10', 'text-slate-100');
                 });
-                btnElement.classList.remove('bg-slate-800', 'text-slate-200');
-                btnElement.classList.add('active', 'bg-red-600', 'text-white', 'shadow');
+                btnElement.classList.remove('bg-white/10', 'text-slate-100');
+                btnElement.classList.add('active', 'bg-gradient-to-r', 'from-red-600', 'to-rose-600', 'text-white', 'shadow-lg', 'shadow-red-600/30');
             }
 
             switch (view) {
                 case 'overview':
-                    targetCamPos.set(-5, 130, 125);
-                    targetLookAt.set(0, 0, -8);
+                    targetCamPos.set(-5, 134, 130);
+                    targetLookAt.set(0, 0, -14);
                     break;
                 case 'top':
-                    targetCamPos.set(0, 195, 2);
-                    targetLookAt.set(0, 0, -10);
+                    targetCamPos.set(0, 205, 2);
+                    targetLookAt.set(0, 0, -14);
                     break;
                 case 'front':
-                    targetCamPos.set(-75, 28, 88);
+                    targetCamPos.set(-75, 28, 90);
                     targetLookAt.set(-22, 10, 5);
                     break;
                 case 'alley':
-                    targetCamPos.set(-18, 22, 32);
-                    targetLookAt.set(22, 8, -22);
+                    targetCamPos.set(-24, 24, 34);
+                    targetLookAt.set(22, 6, -26);
                     break;
             }
             isTransitioning = true;
         }
 
-        // Fokus kamera pada blok bangunan tertentu
         function focusBlock(index) {
             const block = blocksData[index];
             if (!block) return;
 
-            const angle = 0.52;
-            const cosA = Math.cos(angle);
-            const sinA = Math.sin(angle);
+            const worldX = block.pos.x * COS_A + block.pos.z * SIN_A;
+            const worldZ = -block.pos.x * SIN_A + block.pos.z * COS_A;
 
-            const worldX = block.pos.x * cosA + block.pos.z * sinA;
-            const worldZ = -block.pos.x * sinA + block.pos.z * cosA;
-
-            const offsetX = block.camOffset.x * cosA + block.camOffset.z * sinA;
-            const offsetZ = -block.camOffset.x * sinA + block.camOffset.z * cosA;
+            const offsetX = block.camOffset.x * COS_A + block.camOffset.z * SIN_A;
+            const offsetZ = -block.camOffset.x * SIN_A + block.camOffset.z * COS_A;
 
             targetLookAt.set(worldX, block.pos.y, worldZ);
             targetCamPos.set(worldX + offsetX, block.camOffset.y, worldZ + offsetZ);
@@ -1922,17 +1646,10 @@
         function animate() {
             requestAnimationFrame(animate);
 
-            // Animasi denyutan skala & warna lembut pada petak bilik yang di-highlight
-            if (highlightedRoomObj) {
-                pulseClock += 0.08;
-                const pulseColor = Math.sin(pulseClock) > 0 ? 0xfacc15 : 0xf59e0b;
-                highlightedRoomObj.mesh.material.color.setHex(pulseColor);
-            }
-
             if (isTransitioning) {
-                camera.position.lerp(targetCamPos, 0.06);
-                controls.target.lerp(targetLookAt, 0.06);
-                if (camera.position.distanceTo(targetCamPos) < 0.3 && controls.target.distanceTo(targetLookAt) < 0.3) {
+                camera.position.lerp(targetCamPos, 0.08);
+                controls.target.lerp(targetLookAt, 0.08);
+                if (camera.position.distanceTo(targetCamPos) < 0.25 && controls.target.distanceTo(targetLookAt) < 0.25) {
                     isTransitioning = false;
                 }
             }
@@ -1947,8 +1664,8 @@
             animate();
         };
 
-        // API Awam & Pendengar postMessage supaya model 3D ini mudah dikawal dari sistem/laman web lain
         window.KPTM3D = {
+            enterCampus: () => enterCampusExperience(),
             setView: (viewName) => setCameraView(viewName),
             focusBlock: (indexOrName) => {
                 if (typeof indexOrName === 'number') {
@@ -1965,14 +1682,14 @@
             },
             setUIVisible: (visible) => toggleUIMode(!visible),
             exportGLB: () => exportGLBModel(),
-            getBlocks: () => blocksData.map(b => ({ id: b.id, name: b.name, position: b.pos })),
-            getSceneObjects: () => ({ scene, camera, controls, campusSite, blocks: blockMeshes })
+            getBlocks: () => blocksData.map(b => ({ id: b.id, name: b.name, position: b.pos, detailUrl: b.detailUrl }))
         };
 
         window.addEventListener('message', (event) => {
             const data = event.data;
             if (!data || typeof data !== 'object') return;
             if (data.type === 'KPTM3D_COMMAND') {
+                if (data.action === 'enterCampus') window.KPTM3D.enterCampus();
                 if (data.action === 'setView') window.KPTM3D.setView(data.value);
                 if (data.action === 'focusBlock') window.KPTM3D.focusBlock(data.value);
                 if (data.action === 'setNightMode') window.KPTM3D.setNightMode(data.value);
